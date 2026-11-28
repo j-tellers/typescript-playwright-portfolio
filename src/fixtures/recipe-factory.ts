@@ -1,5 +1,6 @@
+import { expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import type { RecipePatchRequest } from '../api/schemas/recipes';
+import { recipeResponseSchema, type RecipePatchRequest } from '../api/schemas/recipes';
 import type { TrackedMealieHttpClient } from './tracked-mealie-api-client';
 
 type RecipeInput = {
@@ -28,4 +29,20 @@ export async function createRecipes(
   }
 
   return createdRecipes;
+}
+
+export async function createInitialRecipe(
+  recipeNamePrefix: string,
+  mealieApi: TrackedMealieHttpClient,
+  initialRecipeData: Omit<RecipePatchRequest, 'name'>,
+) {
+  const [{ id: recipeId, name }] = await createRecipes(mealieApi, { name: recipeNamePrefix, data: initialRecipeData });
+  const initialRecipeResponse = await mealieApi.getRecipe(recipeId);
+  expect(initialRecipeResponse.status).toBe(200);
+
+  const initialRecipe = recipeResponseSchema.parse(initialRecipeResponse.body);
+  const expectedRecipe = { ...initialRecipeData, name };
+  expect(initialRecipe).toMatchObject(expectedRecipe);
+
+  return { recipeId, expectedRecipe, initialRecipe };
 }

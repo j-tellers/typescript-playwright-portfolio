@@ -1,7 +1,6 @@
 import { expect, test } from '../../src/fixtures/fixtures';
-import { createRecipes } from '../../src/fixtures/recipe-factory';
-import { recipeResponseSchema, type BasicRecipe, type RecipePatchRequest } from '../../src/api/schemas/recipes';
-import type { TrackedMealieHttpClient } from '../../src/fixtures/tracked-mealie-api-client';
+import { createInitialRecipe } from '../../src/fixtures/recipe-factory';
+import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
 
 const recipeData: Omit<BasicRecipe, 'name'> = {
   description: 'A basic recipe.',
@@ -33,22 +32,6 @@ const recipeData: Omit<BasicRecipe, 'name'> = {
   },
   settings: { public: true, showNutrition: true },
 };
-
-async function createInitialRecipe(
-  recipeNamePrefix: string,
-  mealieApi: TrackedMealieHttpClient,
-  initialRecipeData: Omit<RecipePatchRequest, 'name'>,
-) {
-  const [{ id: recipeId, name }] = await createRecipes(mealieApi, { name: recipeNamePrefix, data: initialRecipeData });
-  const initialRecipeResponse = await mealieApi.getRecipe(recipeId);
-  expect(initialRecipeResponse.status).toBe(200);
-
-  const initialRecipe = recipeResponseSchema.parse(initialRecipeResponse.body);
-  const expectedRecipe = { ...initialRecipeData, name };
-  expect(initialRecipe).toMatchObject(expectedRecipe);
-
-  return { recipeId, expectedRecipe, initialRecipe };
-}
 
 test.describe('Recipe API workflows', () => {
   test('TC_recipe_01: partially updates a recipe while preserving existing data', async ({ mealieApi }) => {

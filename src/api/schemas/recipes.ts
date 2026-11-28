@@ -24,6 +24,11 @@ export interface RecipePatchRequest {
   settings?: { public?: boolean; showNutrition?: boolean } | null;
 }
 
+
+export interface RecipePostRequest {
+  name: string;
+}
+
 export interface RecipeReplaceRequest extends RecipePatchRequest {
   name: string;
 }
