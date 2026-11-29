@@ -1,4 +1,4 @@
-import type { UserCreateRequest } from '../api/schemas/users';
+import type { UserCreateRequest } from '../api/schemas/authentication';
 import type { TrackedMealieHttpClient } from './tracked-mealie-api-client';
 
 // Mealie only accepts registration with a valid invite token, so setup code uses this helper.

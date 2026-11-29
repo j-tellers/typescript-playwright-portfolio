@@ -1,4 +1,4 @@
-import type { UserCreateRequest } from '../../api/schemas/users';
+import type { UserCreateRequest } from '../../api/schemas/authentication';
 
 export type DuplicateUserErrorCase = {
   name: string;

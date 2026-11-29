@@ -6,7 +6,14 @@ import type {
     RecipePatchRequest,
     RecipeReplaceRequest,
 } from "../schemas/recipes";
-import type { UserCreateRequest } from "../schemas/users";
+import type { FoodCreateRequest, FoodListParams } from "../schemas/foods";
+import type {
+    AuthTokenRequest,
+    InvitationCreateRequest,
+    LongLivedTokenCreateRequest,
+    UserCreateRequest,
+    UserOutInput,
+} from "../schemas/authentication";
 
 interface MealieUser {
     id: string;
@@ -18,6 +25,8 @@ interface MealieUser {
 }
 
 type RecipeRequestOptions = Omit<RequestOptions, "body">;
+type AuthRequestOptions = Omit<RequestOptions, "body" | "form">;
+type FoodListRequestOptions = Omit<RequestOptions, "body" | "form" | "params">;
 
 export class MealieHttpClient extends HttpClient {
     constructor(requestContext: APIRequestContext, baseUrl = mealieBaseUrl, defaultTimeoutMs?: number, headers?: Record<string, string>) {
@@ -60,8 +69,28 @@ export class MealieHttpClient extends HttpClient {
         return this.delete(`/api/recipes/${encodeURIComponent(id)}`, options);
     }
 
-    getCurrentUser() {
-        return this.get<MealieUser>("/api/users/self");
+    createFood(body: FoodCreateRequest, options?: AuthRequestOptions) {
+        return this.post<unknown>("/api/foods", body, options);
+    }
+
+    getFoods(query?: FoodListParams, options?: FoodListRequestOptions) {
+        const params: Record<string, string | number> = {};
+        for (const [key, value] of Object.entries(query ?? {})) {
+            if (value !== null && value !== undefined) params[key] = value;
+        }
+        return this.get<unknown>("/api/foods", { ...options, params });
+    }
+
+    getFood(id: string, options?: AuthRequestOptions) {
+        return this.get<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
+    }
+
+    deleteFood(id: string, options?: AuthRequestOptions) {
+        return this.delete<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
+    }
+
+    getCurrentUser(options?: AuthRequestOptions) {
+        return this.get<MealieUser>("/api/users/self", options);
     }
 
     getUser(id: string, options?: RecipeRequestOptions) {
@@ -76,12 +105,48 @@ export class MealieHttpClient extends HttpClient {
         return this.put<unknown>(`/api/users/${encodeURIComponent(user.id)}`, user);
     }
 
+    updateAdminUser(id: string, body: UserOutInput, options?: AuthRequestOptions) {
+        return this.put<unknown>(`/api/admin/users/${encodeURIComponent(id)}`, body, options);
+    }
+
     createUser(body: UserCreateRequest, options?: RecipeRequestOptions) {
         return this.post<unknown>("/api/users/register", body, options);
     }
 
+    postAuthToken(body: AuthTokenRequest, options?: AuthRequestOptions) {
+        const form: Record<string, string> = {};
+        if (body.username !== undefined) form.username = body.username;
+        if (body.password !== undefined) form.password = body.password;
+        if (body.remember_me !== undefined) form.remember_me = String(body.remember_me);
+        return this.request<unknown>("POST", "/api/auth/token", { ...options, form });
+    }
+
+    refreshSession(options?: AuthRequestOptions) {
+        return this.post<unknown>("/api/auth/refresh", undefined, options);
+    }
+
+    logout(options?: AuthRequestOptions) {
+        return this.post<unknown>("/api/auth/logout", undefined, options);
+    }
+
+    createApiToken(body: LongLivedTokenCreateRequest, options?: AuthRequestOptions) {
+        return this.post<unknown>("/api/users/api-tokens", body, options);
+    }
+
+    deleteApiToken(id: number, options?: AuthRequestOptions) {
+        return this.delete<unknown>(`/api/users/api-tokens/${encodeURIComponent(id)}`, options);
+    }
+
+    createInvitation(body: InvitationCreateRequest, options?: AuthRequestOptions) {
+        return this.post<unknown>("/api/households/invitations", body, options);
+    }
+
+    getInvitations(options?: AuthRequestOptions) {
+        return this.get<unknown>("/api/households/invitations", options);
+    }
+
     async createInviteToken(options?: RecipeRequestOptions): Promise<string> {
-        const response = await this.post<unknown>("/api/households/invitations", { uses: 1 }, options);
+        const response = await this.createInvitation({ uses: 1 }, options);
         const body = response.body;
         if (typeof body !== "object" || body === null || !("token" in body) || typeof body.token !== "string") {
             throw new Error("Invite token creation did not return a token.");
@@ -90,7 +155,7 @@ export class MealieHttpClient extends HttpClient {
     }
 
     async login(body: { username: string; password: string }): Promise<string> {
-        const response = await this.request<unknown>("POST", "/api/auth/token", { form: body });
+        const response = await this.postAuthToken(body);
         if (
             typeof response.body !== "object" ||
             response.body === null ||
@@ -102,6 +167,4 @@ export class MealieHttpClient extends HttpClient {
         }
         return response.body.access_token;
     }
-
-
-    }
+}

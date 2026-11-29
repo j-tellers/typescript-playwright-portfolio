@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { foodCreateSchema, foodResponseSchema, foodSubstitutionSchema } from './foods';
 
 export interface RecipeCreateRequest {
   name: string;
@@ -99,56 +100,6 @@ const unit = z.object({
   updatedAt: dateTime.nullable(),
 }).passthrough();
 
-const foodSummary = z.object({
-  id: uuid4,
-  name: z.string(),
-  pluralName: z.string().nullable(),
-}).passthrough();
-
-const foodSubstitutionCreate = z.object({
-  substituteFoodId: uuid4.nullable().optional(),
-  note: z.string().nullable().optional(),
-}).passthrough();
-
-const foodSubstitution = foodSubstitutionCreate.extend({
-  substituteFood: foodSummary.nullable().optional(),
-});
-
-const foodCreate = z.object({
-  id: uuid4.nullable().optional(),
-  name: z.string(),
-  pluralName: z.string().nullable().optional(),
-  description: z.string().optional(),
-  extras: extras.nullable().optional(),
-  labelId: uuid4.nullable().optional(),
-  aliases: z.array(alias).optional(),
-  substitutions: z.array(foodSubstitutionCreate).optional(),
-  householdsWithIngredientFood: z.array(z.string()).optional(),
-}).passthrough();
-
-const label = z.object({
-  name: z.string(),
-  color: z.string(),
-  groupId: uuid4,
-  id: uuid4,
-}).passthrough();
-
-const food = z.object({
-  id: uuid4,
-  name: z.string(),
-  pluralName: z.string().nullable(),
-  description: z.string(),
-  extras: extras.nullable(),
-  labelId: uuid4.nullable(),
-  aliases: z.array(alias),
-  substitutions: z.array(foodSubstitution),
-  householdsWithIngredientFood: z.array(z.string()),
-  label: label.nullable(),
-  recipeCount: z.int(),
-  createdAt: dateTime.nullable(),
-  updatedAt: dateTime.nullable(),
-}).passthrough();
-
 const reference = z.object({
   referenceId: uuid4.nullable().optional(),
 }).passthrough();
@@ -218,12 +169,12 @@ const comment = z.object({
 const ingredientFields = z.object({
   quantity: z.number().nullable().optional(),
   unit: z.union([unit, unitCreate]).nullable().optional(),
-  food: z.union([food, foodCreate]).nullable().optional(),
+  food: z.union([foodResponseSchema, foodCreateSchema]).nullable().optional(),
   note: z.string().nullable().optional(),
   display: z.string().optional(),
   title: z.string().nullable().optional(),
   originalText: z.string().nullable().optional(),
-  substitutions: z.array(foodSubstitution).optional(),
+  substitutions: z.array(foodSubstitutionSchema).optional(),
   referenceId: uuid.optional(),
 }).passthrough();
 

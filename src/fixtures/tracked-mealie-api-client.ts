@@ -1,12 +1,35 @@
 import { MealieHttpClient } from '../api/clients/mealie-api-client';
-import { HttpError } from '../api/clients/http-client';
+import { HttpError, type HttpResult } from '../api/clients/http-client';
 
 const uuidV4Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class TrackedMealieHttpClient extends MealieHttpClient {
   private readonly recipeIds = new Set<string>();
   private readonly userIds = new Set<string>();
+  private readonly foodIds = new Set<string>();
   private readonly createdRecipeIds = new Map<string, string>();
+
+  override async createFood(...args: Parameters<MealieHttpClient['createFood']>) {
+    const response = await super.createFood(...args);
+    this.trackCreatedFood(response);
+    return response;
+  }
+
+  trackCreatedFood(response: HttpResult<unknown>): void {
+    if (response.status < 200 || response.status >= 300) {
+      return;
+    }
+
+    const food = response.body;
+    if (
+      typeof food !== 'object' || food === null ||
+      !('id' in food) || typeof food.id !== 'string' ||
+      !uuidV4Pattern.test(food.id)
+    ) {
+      throw new Error('Created food did not return a valid ID; the food could not be tracked.');
+    }
+    this.foodIds.add(food.id);
+  }
 
   override async createUser(...args: Parameters<MealieHttpClient['createUser']>) {
     const response = await super.createUser(...args);
@@ -89,6 +112,24 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     }
     if (failures.length > 0) {
       throw new Error(`Failed to clean up users:\n${failures.join('\n')}`);
+    }
+  }
+
+  async cleanupFoods(): Promise<void> {
+    const failures: string[] = [];
+    for (const id of this.foodIds) {
+      try {
+        await super.deleteFood(id);
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 404) {
+          continue;
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${id}: ${message}`);
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(`Failed to clean up foods:\n${failures.join('\n')}`);
     }
   }
 }

@@ -87,10 +87,23 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
     try {
       await use(client);
     } finally {
-      try {
-        await client.cleanupRecipes();
-      } finally {
-        await client.cleanupUsers();
+      const failures: unknown[] = [];
+      for (const cleanup of [
+        () => client.cleanupRecipes(),
+        () => client.cleanupFoods(),
+        () => client.cleanupUsers(),
+      ]) {
+        try {
+          await cleanup();
+        } catch (error) {
+          failures.push(error);
+        }
+      }
+      if (failures.length === 1) {
+        throw failures[0];
+      }
+      if (failures.length > 1) {
+        throw new AggregateError(failures, 'Failed to clean up test-owned resources.');
       }
     }
   }, { auto: true }],
