@@ -32,11 +32,19 @@ export async function createRecipes(
   return createdRecipes;
 }
 
-// Mealie regenerates each ingredient's frontend-only referenceId on every read; it is not persisted recipe data.
+// Compare the values used by the error tests, not generated IDs or timestamps.
 export function comparableRecipe(recipe: z.infer<typeof recipeResponseSchema>) {
   return {
-    ...recipe,
-    recipeIngredient: recipe.recipeIngredient.map(({ referenceId: _referenceId, ...ingredient }) => ingredient),
+    name: recipe.name,
+    description: recipe.description,
+    recipeServings: recipe.recipeServings,
+    recipeYieldQuantity: recipe.recipeYieldQuantity,
+    recipeYield: recipe.recipeYield,
+    prepTimeSeconds: recipe.prepTimeSeconds,
+    performTimeSeconds: recipe.performTimeSeconds,
+    totalTimeSeconds: recipe.totalTimeSeconds,
+    recipeIngredient: recipe.recipeIngredient.map(({ quantity, note }) => ({ quantity, note })),
+    recipeInstructions: recipe.recipeInstructions.map(({ text, durationSeconds }) => ({ text, durationSeconds })),
   };
 }
 
