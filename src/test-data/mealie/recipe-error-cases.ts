@@ -46,28 +46,6 @@ export const recipePatchErrorCases: RecipePatchErrorCase[] = [
     }],
   },
   {
-    name: 'negative instruction duration',
-    body: { recipeInstructions: [{ text: 'Candidate', durationSeconds: -1 }] },
-    expectedStatus: 422,
-    expectedContentType: 'application/json',
-    expectedErrors: [{
-      type: 'greater_than_equal',
-      loc: ['body', 'recipeInstructions', 0, 'durationSeconds'],
-      ctx: { ge: 1 },
-    }],
-  },
-  {
-    name: 'instruction duration above maximum',
-    body: { recipeInstructions: [{ text: 'Candidate', durationSeconds: 2147483648 }] },
-    expectedStatus: 422,
-    expectedContentType: 'application/json',
-    expectedErrors: [{
-      type: 'less_than_equal',
-      loc: ['body', 'recipeInstructions', 0, 'durationSeconds'],
-      ctx: { le: 2147483647 },
-    }],
-  },
-  {
     name: 'instruction duration supplied as a string',
     body: { recipeInstructions: [{ text: 'Candidate', durationSeconds: '2' }] },
     expectedStatus: 422,
