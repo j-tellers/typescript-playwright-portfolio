@@ -1,4 +1,5 @@
 import { expect, test } from '../../src/fixtures/fixtures';
+import { randomUUID } from 'node:crypto';
 import { createInitialRecipe, comparableRecipe } from '../../src/fixtures/recipe-factory';
 import { createRegisteredUser } from '../../src/fixtures/user-factory';
 import { recipeResponseSchema, type RecipePatchRequest, type RecipeReplaceRequest } from '../../src/api/schemas/recipes';
@@ -138,7 +139,14 @@ test('PUT rejects a replacement without a name', async ({ mealieApi }) => {
 test.describe('duplicate user creation errors', () => {
   for (const duplicateUserCase of duplicateUserErrorCases) {
     test(`rejects ${duplicateUserCase.name}`, async ({ mealieApi }) => {
-      const { id: existingUserId } = await createRegisteredUser(mealieApi, duplicateUserCase.existingUser);
+      const suffix = randomUUID();
+      const [existingUser, duplicateUser] = [duplicateUserCase.existingUser, duplicateUserCase.duplicateUser].map((user) => ({
+        ...user,
+        username: `${user.username}-${suffix}`,
+        email: user.email.replace('@', `-${suffix}@`),
+      }));
+
+      const { id: existingUserId } = await createRegisteredUser(mealieApi, existingUser);
       const getUserBeforeResponse = await mealieApi.getUser(existingUserId);
       expect(getUserBeforeResponse.status).toBe(200);
       expect(getUserBeforeResponse.headers['content-type']).toContain('application/json');
@@ -146,7 +154,7 @@ test.describe('duplicate user creation errors', () => {
 
       const groupToken = await mealieApi.createInviteToken();
       const createUserResponse = await mealieApi.createUser(
-        { ...duplicateUserCase.duplicateUser, groupToken },
+        { ...duplicateUser, groupToken },
         { throwOnError: false, headers: { 'Accept-Language': 'en-US' } },
       );
       expect(createUserResponse.status).toBe(duplicateUserCase.expectedStatus);
