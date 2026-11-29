@@ -5,10 +5,29 @@ const uuidV4Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[
 
 export class TrackedMealieHttpClient extends MealieHttpClient {
   private readonly recipeIds = new Set<string>();
+  private readonly userIds = new Set<string>();
   private readonly createdRecipeIds = new Map<string, string>();
 
-  override async createRecipe(...args: Parameters<MealieHttpClient['createRecipe']>) {
-    const response = await super.createRecipe(...args);
+  override async createUser(...args: Parameters<MealieHttpClient['createUser']>) {
+    const response = await super.createUser(...args);
+    if (response.status < 200 || response.status >= 300) {
+      return response;
+    }
+
+    const user = response.body;
+    if (
+      typeof user !== 'object' || user === null ||
+      !('id' in user) || typeof user.id !== 'string' ||
+      !uuidV4Pattern.test(user.id)
+    ) {
+      throw new Error('Created user did not return a valid ID; the user could not be tracked.');
+    }
+    this.userIds.add(user.id);
+    return response;
+  }
+
+  override async createRecipeRaw(...args: Parameters<MealieHttpClient['createRecipeRaw']>) {
+    const response = await super.createRecipeRaw(...args);
     if (response.status < 200 || response.status >= 300) {
       return response;
     }
@@ -52,6 +71,24 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     }
     if (failures.length > 0) {
       throw new Error(`Failed to clean up recipes:\n${failures.join('\n')}`);
+    }
+  }
+
+  async cleanupUsers(): Promise<void> {
+    const failures: string[] = [];
+    for (const id of this.userIds) {
+      try {
+        await super.deleteUser(id);
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 404) {
+          continue;
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${id}: ${message}`);
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(`Failed to clean up users:\n${failures.join('\n')}`);
     }
   }
 }

@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/fixtures';
-import type { BasicRecipe } from '../../src/api/schemas/recipes';
+import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
 import { randomUUID } from 'node:crypto';
 
 const buildBasicRecipe = (name: string): BasicRecipe => {
@@ -35,24 +35,33 @@ test.describe('Recipe API smoke check', () => {
     const name = `API smoke ${randomUUID()}`;
     const recipe = buildBasicRecipe(name);
 
-    const created = await mealieApi.createRecipe({ name });
-    expect(created.status).toBe(201);
-    expect(created.body).toEqual(expect.any(String));
-    expect(created.body).not.toBe('');
-    
-    const createdSlug = created.body as string;
+    const createResponse = await mealieApi.createRecipe({ name });
+    expect(createResponse.status).toBe(201);
+    expect(createResponse.headers['content-type']).toContain('application/json');
+    if (typeof createResponse.body !== 'string') {
+      throw new Error('Expected a recipe slug string');
+    }
+    expect(createResponse.body).not.toBe('');
+
+    const createdSlug = createResponse.body;
     const createdId = mealieApi.getCreatedRecipeId(createdSlug);
-    const patched = await mealieApi.patchRecipe(createdId, recipe);
-    expect(patched.status).toBe(200);
-    expect(patched.body).toMatchObject({
+    const patchResponse = await mealieApi.patchRecipe(createdId, recipe);
+    expect(patchResponse.status).toBe(200);
+    expect(patchResponse.headers['content-type']).toContain('application/json');
+    expect(recipeResponseSchema.parse(patchResponse.body)).toMatchObject({
       ...recipe,
       slug: createdSlug,
     });
 
-    expect(await mealieApi.getRecipe(createdId)).toMatchObject({ status: 200, body: recipe });
+    const getResponse = await mealieApi.getRecipe(createdId);
+    expect(getResponse.status).toBe(200);
+    expect(getResponse.headers['content-type']).toContain('application/json');
+    expect(recipeResponseSchema.parse(getResponse.body)).toMatchObject({ ...recipe });
 
-    expect((await mealieApi.deleteRecipe(createdId)).status).toBe(200);
+    const deleteResponse = await mealieApi.deleteRecipe(createdId);
+    expect(deleteResponse.status).toBe(200);
 
-    expect((await mealieApi.getRecipe(createdId, { throwOnError: false })).status).toBe(404);
+    const getDeletedResponse = await mealieApi.getRecipe(createdId, { throwOnError: false });
+    expect(getDeletedResponse.status).toBe(404);
   });
 });

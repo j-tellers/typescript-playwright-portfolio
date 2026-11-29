@@ -6,6 +6,7 @@ import type {
     RecipePatchRequest,
     RecipeReplaceRequest,
 } from "../schemas/recipes";
+import type { UserCreateRequest } from "../schemas/users";
 
 interface MealieUser {
     id: string;
@@ -24,14 +25,26 @@ export class MealieHttpClient extends HttpClient {
     }
 
     createRecipe(body: RecipeCreateRequest, options?: RecipeRequestOptions) {
+        return this.createRecipeRaw(body, options);
+    }
+
+    createRecipeRaw(body: unknown, options?: RecipeRequestOptions) {
         return this.post<unknown>("/api/recipes", body, options);
     }
 
     patchRecipe(id: string, body: RecipePatchRequest, options?: RecipeRequestOptions) {
+        return this.patchRecipeRaw(id, body, options);
+    }
+
+    patchRecipeRaw(id: string, body: unknown, options?: RecipeRequestOptions) {
         return this.patch<unknown>(`/api/recipes/${encodeURIComponent(id)}`, body, options);
     }
 
     replaceRecipe(id: string, body: RecipeReplaceRequest, options?: RecipeRequestOptions) {
+        return this.replaceRecipeRaw(id, body, options);
+    }
+
+    replaceRecipeRaw(id: string, body: unknown, options?: RecipeRequestOptions) {
         return this.put<unknown>(`/api/recipes/${encodeURIComponent(id)}`, body, options);
     }
 
@@ -51,8 +64,29 @@ export class MealieHttpClient extends HttpClient {
         return this.get<MealieUser>("/api/users/self");
     }
 
+    getUser(id: string, options?: RecipeRequestOptions) {
+        return this.get<unknown>(`/api/admin/users/${encodeURIComponent(id)}`, options);
+    }
+
+    deleteUser(id: string, options?: Omit<RequestOptions, "body">) {
+        return this.delete(`/api/admin/users/${encodeURIComponent(id)}`, options);
+    }
+
     updateUser(user: MealieUser) {
         return this.put<unknown>(`/api/users/${encodeURIComponent(user.id)}`, user);
+    }
+
+    createUser(body: UserCreateRequest, options?: RecipeRequestOptions) {
+        return this.post<unknown>("/api/users/register", body, options);
+    }
+
+    async createInviteToken(options?: RecipeRequestOptions): Promise<string> {
+        const response = await this.post<unknown>("/api/households/invitations", { uses: 1 }, options);
+        const body = response.body;
+        if (typeof body !== "object" || body === null || !("token" in body) || typeof body.token !== "string") {
+            throw new Error("Invite token creation did not return a token.");
+        }
+        return body.token;
     }
 
     async login(body: { username: string; password: string }): Promise<string> {

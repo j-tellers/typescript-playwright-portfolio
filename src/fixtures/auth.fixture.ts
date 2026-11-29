@@ -87,7 +87,11 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
     try {
       await use(client);
     } finally {
-      await client.cleanupRecipes();
+      try {
+        await client.cleanupRecipes();
+      } finally {
+        await client.cleanupUsers();
+      }
     }
   }, { auto: true }],
   mealieCredentials: [async ({ mealieAuth }, use) => {

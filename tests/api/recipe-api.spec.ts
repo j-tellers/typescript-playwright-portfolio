@@ -34,7 +34,7 @@ const recipeData: Omit<BasicRecipe, 'name'> = {
 };
 
 test.describe('Recipe API workflows', () => {
-  test('TC_recipe_01: partially updates a recipe while preserving existing data', async ({ mealieApi }) => {
+  test('partially updates a recipe while preserving existing data', async ({ mealieApi }) => {
     const recipePatch: Partial<BasicRecipe> = {
       description: 'An updated description for the recipe.',
       prepTimeSeconds: 1100,
@@ -45,10 +45,11 @@ test.describe('Recipe API workflows', () => {
     const patchResponse = await mealieApi.patchRecipe(recipeId, recipePatch);
     expect(patchResponse.status).toBe(200);
 
-    const updatedRecipeResponse = await mealieApi.getRecipe(recipeId);
-    expect(updatedRecipeResponse.status).toBe(200);
+    const getResponse = await mealieApi.getRecipe(recipeId);
+    expect(getResponse.status).toBe(200);
+    expect(getResponse.headers['content-type']).toContain('application/json');
 
-    const updatedRecipe = recipeResponseSchema.parse(updatedRecipeResponse.body);
+    const updatedRecipe = recipeResponseSchema.parse(getResponse.body);
     expect(updatedRecipe).toMatchObject({
       ...expectedRecipe,
       id: initialRecipe.id,
@@ -58,7 +59,7 @@ test.describe('Recipe API workflows', () => {
     });
   });
 
-  test('TC_recipe_02: replaces recipe data with PUT', async ({ mealieApi }) => {
+  test('replaces recipe data with PUT', async ({ mealieApi }) => {
     const replacementRecipeData: Omit<BasicRecipe, 'name' | 'recipeInstructions'> = {
       description: 'A banana oatmeal recipe for the PUT test.',
       recipeYield: 'bowls',
@@ -80,13 +81,14 @@ test.describe('Recipe API workflows', () => {
     const { recipeId, expectedRecipe, initialRecipe } = await createInitialRecipe('TC_recipe_02', mealieApi, recipeData);
 
     const replacement = { ...replacementRecipeData, name: expectedRecipe.name };
-    const putResponse = await mealieApi.replaceRecipe(recipeId, replacement);
-    expect(putResponse.status).toBe(200);
+    const replaceResponse = await mealieApi.replaceRecipe(recipeId, replacement);
+    expect(replaceResponse.status).toBe(200);
 
-    const replacedRecipeResponse = await mealieApi.getRecipe(recipeId);
-    expect(replacedRecipeResponse.status).toBe(200);
+    const getResponse = await mealieApi.getRecipe(recipeId);
+    expect(getResponse.status).toBe(200);
+    expect(getResponse.headers['content-type']).toContain('application/json');
 
-    const replacedRecipe = recipeResponseSchema.parse(replacedRecipeResponse.body);
+    const replacedRecipe = recipeResponseSchema.parse(getResponse.body);
     expect(replacedRecipe).toMatchObject({
       ...replacement,
       id: initialRecipe.id,
@@ -96,39 +98,45 @@ test.describe('Recipe API workflows', () => {
       recipeYieldQuantity: 0,
       nutrition: { ...replacement.nutrition, sodiumContent: null },
     });
+    expect(replacedRecipe.recipeIngredient).not.toContainEqual(
+      expect.objectContaining({ note: 'cups of flour' }),
+    );
   });
 
-  test('TC_recipe_03: renames a recipe and updates its slug', async ({ mealieApi }) => {
+  test('renames a recipe and updates its slug', async ({ mealieApi }) => {
     const { recipeId, initialRecipe } = await createInitialRecipe('TC_recipe_03', mealieApi, recipeData);
 
     const newName = `${initialRecipe.name}_renamed`;
     const patchResponse = await mealieApi.patchRecipe(recipeId, { name: newName });
     expect(patchResponse.status).toBe(200);
+    expect(patchResponse.headers['content-type']).toContain('application/json');
 
     const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
     expect(patchedRecipe.slug).not.toBe(initialRecipe.slug);
 
-    const renamedRecipeResponse = await mealieApi.getRecipe(recipeId);
-    expect(renamedRecipeResponse.status).toBe(200);
+    const getResponse = await mealieApi.getRecipe(recipeId);
+    expect(getResponse.status).toBe(200);
+    expect(getResponse.headers['content-type']).toContain('application/json');
 
-    const updatedRecipe = recipeResponseSchema.parse(renamedRecipeResponse.body);
+    const updatedRecipe = recipeResponseSchema.parse(getResponse.body);
     expect(updatedRecipe).toMatchObject({
       id: initialRecipe.id,
       name: newName,
       slug: patchedRecipe.slug,
     });
 
-    const oldSlugResponse = await mealieApi.getRecipeBySlug(initialRecipe.slug, { throwOnError: false });
-    expect(oldSlugResponse.status).toBe(404);
+    const getOldSlugResponse = await mealieApi.getRecipeBySlug(initialRecipe.slug, { throwOnError: false });
+    expect(getOldSlugResponse.status).toBe(404);
 
-    const newSlugResponse = await mealieApi.getRecipeBySlug(updatedRecipe.slug);
-    expect(newSlugResponse.status).toBe(200);
+    const getNewSlugResponse = await mealieApi.getRecipeBySlug(updatedRecipe.slug);
+    expect(getNewSlugResponse.status).toBe(200);
+    expect(getNewSlugResponse.headers['content-type']).toContain('application/json');
 
-    const newSlugRecipe = recipeResponseSchema.parse(newSlugResponse.body);
+    const newSlugRecipe = recipeResponseSchema.parse(getNewSlugResponse.body);
     expect(newSlugRecipe).toMatchObject({ id: updatedRecipe.id, name: updatedRecipe.name });
   });
 
-  test('TC_recipe_04: revises ingredient and instruction collections order', async ({ mealieApi }) => {
+  test('revises ingredient and instruction collections order', async ({ mealieApi }) => {
     const collectionRecipePatch: Pick<BasicRecipe, 'recipeIngredient' | 'recipeInstructions'> = {
       recipeIngredient: [
         { quantity: 1, note: 'teaspoon of yeast' },
@@ -150,10 +158,11 @@ test.describe('Recipe API workflows', () => {
     const patchResponse = await mealieApi.patchRecipe(recipeId, collectionRecipePatch);
     expect(patchResponse.status).toBe(200);
 
-    const revisedRecipeResponse = await mealieApi.getRecipe(recipeId);
-    expect(revisedRecipeResponse.status).toBe(200);
+    const getResponse = await mealieApi.getRecipe(recipeId);
+    expect(getResponse.status).toBe(200);
+    expect(getResponse.headers['content-type']).toContain('application/json');
 
-    const revisedRecipe = recipeResponseSchema.parse(revisedRecipeResponse.body);
+    const revisedRecipe = recipeResponseSchema.parse(getResponse.body);
     expect(revisedRecipe).toMatchObject({
       id: initialRecipe.id,
       recipeIngredient: collectionRecipePatch.recipeIngredient,

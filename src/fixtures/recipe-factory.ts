@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { recipeResponseSchema, type RecipePatchRequest } from '../api/schemas/recipes';
 import type { TrackedMealieHttpClient } from './tracked-mealie-api-client';
+import type { z } from 'zod';
 
 type RecipeInput = {
   name: string;
@@ -29,6 +30,14 @@ export async function createRecipes(
   }
 
   return createdRecipes;
+}
+
+// Mealie regenerates each ingredient's frontend-only referenceId on every read; it is not persisted recipe data.
+export function comparableRecipe(recipe: z.infer<typeof recipeResponseSchema>) {
+  return {
+    ...recipe,
+    recipeIngredient: recipe.recipeIngredient.map(({ referenceId: _referenceId, ...ingredient }) => ingredient),
+  };
 }
 
 export async function createInitialRecipe(
