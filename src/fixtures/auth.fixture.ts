@@ -62,6 +62,7 @@ export async function initializeMealieAdmin(): Promise<void> {
 
 type AuthFixtures = {
   mealieApi: TrackedMealieHttpClient;
+  sessionApi: MealieHttpClient;
 };
 
 type AuthWorkerFixtures = {
@@ -70,6 +71,9 @@ type AuthWorkerFixtures = {
 };
 
 export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
+  sessionApi: async ({ request, mealieBaseUrl }, use) => {
+    await use(new MealieHttpClient(request, mealieBaseUrl));
+  },
   mealieAuth: [async ({ mealieBaseUrl }, use) => {
     const context = await request.newContext();
     try {
