@@ -23,26 +23,15 @@ const baselineRecipeData = {
 test.describe('Recipe instruction duration boundaries', () => {
   for (const boundaryCase of recipeDurationBoundaryCases) {
     test(boundaryCase.name, async ({ mealieApi }) => {
-      const { recipeId, expectedRecipe } = await createInitialRecipe(
-        'TC_recipe_duration_boundary',
-        mealieApi,
-        baselineRecipeData,
-      );
+      const { recipeId, expectedRecipe } = await createInitialRecipe('TC_recipe_duration_boundary',mealieApi,baselineRecipeData,);
       const baseline = { ...baselineRecipeData, name: expectedRecipe.name };
-      const patchResponse = await mealieApi.patchRecipeRaw(
-        recipeId,
-        { recipeInstructions: [{ text: 'Candidate', durationSeconds: boundaryCase.durationSeconds }] },
-        { throwOnError: false },
-      );
+      const patchResponse = await mealieApi.patchRecipeRaw(recipeId,{ recipeInstructions: [{ text: 'Candidate', durationSeconds: boundaryCase.durationSeconds }] },{ throwOnError: false },);
 
       expect(patchResponse.status).toBe(boundaryCase.expectedStatus);
       expect(patchResponse.headers['content-type']).toContain('application/json');
 
       let expectedState: ReturnType<typeof comparableRecipe> = baseline;
-      if (boundaryCase.kind === 'accepted') {
-        expectedState = {
-          ...baseline,
-          recipeInstructions: [{ text: 'Candidate', durationSeconds: boundaryCase.expectedDuration }],
+      if (boundaryCase.kind === 'accepted') {expectedState = {...baseline,recipeInstructions: [{ text: 'Candidate', durationSeconds: boundaryCase.expectedDuration }],
         };
         const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
         expect(patchedRecipe.id).toBe(recipeId);
