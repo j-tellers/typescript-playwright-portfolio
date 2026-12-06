@@ -35,6 +35,7 @@ test.describe('Recipe API smoke check', () => {
     const name = `API smoke ${randomUUID()}`;
     const recipe = buildBasicRecipe(name);
 
+    // The fixture tracks the recipe for failure cleanup; this smoke path also exercises normal deletion.
     const createResponse = await mealieApi.createRecipe({ name });
     expect(createResponse.status).toBe(201);
     expect(createResponse.headers['content-type']).toContain('application/json');

@@ -20,6 +20,7 @@ const baselineRecipeData = {
   ],
 };
 
+// Each case uses a tracked recipe; accepted and rejected updates are checked against persisted state.
 test.describe('Recipe instruction duration boundaries', () => {
   for (const boundaryCase of recipeDurationBoundaryCases) {
     test(boundaryCase.name, async ({ mealieApi }) => {
@@ -44,6 +45,7 @@ test.describe('Recipe instruction duration boundaries', () => {
 
       let expectedState: ReturnType<typeof comparableRecipe> = baseline;
       if (boundaryCase.kind === 'accepted') {
+        // Compare accepted responses against the state expected after target normalization.
         expectedState = {
           ...baseline,
           recipeInstructions: [

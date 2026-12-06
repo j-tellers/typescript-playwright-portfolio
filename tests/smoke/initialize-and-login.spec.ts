@@ -4,6 +4,7 @@ import { LoginPage } from '../../src/pages/login.page';
 test(
   'Administrator login reaches the home page',
   async ({ page, mealieBaseUrl, mealieCredentials }) => {
+    // Global setup initializes this administrator; login() waits for the home page to load.
     await page.goto(mealieBaseUrl);
 
     const username = mealieCredentials.username;

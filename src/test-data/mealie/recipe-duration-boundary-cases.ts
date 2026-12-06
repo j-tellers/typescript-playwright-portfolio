@@ -21,6 +21,7 @@ export const recipeDurationBoundaryCases: RecipeDurationBoundaryCase[] = [
       ctx: { ge: 1 },
     },
   },
+  // The target accepts zero but normalizes it to null in the response and persisted recipe.
   {
     name: 'at lower boundary (0 seconds)',
     durationSeconds: 0,

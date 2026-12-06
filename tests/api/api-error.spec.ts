@@ -67,6 +67,7 @@ const baselineRecipeData: Omit<RecipePatchRequest, 'name'> = {
   ],
 };
 
+// Each PATCH case owns a populated recipe; rejected changes must leave its saved data intact.
 test.describe('Recipe PATCH validation errors', () => {
   for (const patchErrorCase of recipePatchErrorCases) {
     test(`rejects ${patchErrorCase.name}`, async ({ mealieApi }) => {
@@ -90,6 +91,7 @@ test.describe('Recipe PATCH validation errors', () => {
   }
 });
 
+// Includes both schema validation failures and the observed slug-generation failure for punctuation-only names.
 test.describe('Recipe POST validation errors', () => {
   for (const postErrorCase of recipePostErrorCases) {
     test(`rejects ${postErrorCase.name}`, async ({ mealieApi }) => {
@@ -132,6 +134,7 @@ test('PUT rejects a replacement without a name', async ({ mealieApi }) => {
 
   const { recipeId, initialRecipe } = await createInitialRecipe('TC_recipe_03', mealieApi, baselineRecipeData);
 
+  // The rejected full replacement must not change the existing recipe.
   const replaceResponse = await mealieApi.replaceRecipeRaw(
     recipeId,
     replacementRecipeData,
@@ -154,6 +157,7 @@ test('PUT rejects a replacement without a name', async ({ mealieApi }) => {
   expect(comparableRecipe(persistedRecipe)).toEqual(comparableRecipe(initialRecipe));
 });
 
+// Each case creates a unique original user, then conflicts only on the field under test.
 test.describe('duplicate user creation errors', () => {
   for (const duplicateUserCase of duplicateUserErrorCases) {
     test(`rejects ${duplicateUserCase.name}`, async ({ mealieApi }) => {

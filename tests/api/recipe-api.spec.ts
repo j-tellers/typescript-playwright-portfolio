@@ -33,6 +33,7 @@ const recipeData: Omit<BasicRecipe, 'name'> = {
   settings: { public: true, showNutrition: true },
 };
 
+// Each workflow starts with a fixture-tracked recipe and verifies the resulting saved state.
 test.describe('Recipe API workflows', () => {
   test('partially updates a recipe while preserving existing data', async ({ mealieApi }) => {
     const recipePatch: Partial<BasicRecipe> = {
@@ -40,6 +41,7 @@ test.describe('Recipe API workflows', () => {
       prepTimeSeconds: 1100,
       totalTimeSeconds: 2300,
     };
+    // The expected values come from the input; unpatched fields must remain unchanged.
     const { recipeId, expectedRecipe, initialRecipe } = await createInitialRecipe('TC_recipe_01', mealieApi, recipeData);
 
     const patchResponse = await mealieApi.patchRecipe(recipeId, recipePatch);
@@ -81,6 +83,7 @@ test.describe('Recipe API workflows', () => {
     };
     const { recipeId, expectedRecipe, initialRecipe } = await createInitialRecipe('TC_recipe_02', mealieApi, recipeData);
 
+    // PUT replaces the full recipe; the GET checks that omitted fields are reset by the target.
     const replacement = { ...replacementRecipeData, name: expectedRecipe.name };
     const replaceResponse = await mealieApi.replaceRecipe(recipeId, replacement);
     expect(replaceResponse.status).toBe(200);
@@ -107,6 +110,7 @@ test.describe('Recipe API workflows', () => {
   test('renames a recipe and updates its slug', async ({ mealieApi }) => {
     const { recipeId, initialRecipe } = await createInitialRecipe('TC_recipe_03', mealieApi, recipeData);
 
+    // The ID remains the stable identity while the old slug stops resolving and the new one works.
     const newName = `${initialRecipe.name}_renamed`;
     const patchResponse = await mealieApi.patchRecipe(recipeId, { name: newName });
     expect(patchResponse.status).toBe(200);
