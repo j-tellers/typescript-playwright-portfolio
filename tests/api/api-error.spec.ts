@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '../../src/fixtures/fixtures';
-import { createInitialRecipe, comparableRecipe } from '../../src/fixtures/recipe-factory';
-import { createRegisteredUser } from '../../src/fixtures/user-factory';
+import { createInitialRecipe, comparableRecipe } from '../../src/test-support/recipe-helpers';
+import { createRegisteredUser } from '../../src/test-support/user-helpers';
 import {
   recipeResponseSchema,
   type RecipePatchRequest,

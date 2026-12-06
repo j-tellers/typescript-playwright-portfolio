@@ -1,5 +1,5 @@
 import { expect, test } from '../../src/fixtures/fixtures';
-import { createInitialRecipe } from '../../src/fixtures/recipe-factory';
+import { createInitialRecipe } from '../../src/test-support/recipe-helpers';
 import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
 
 const recipeData: Omit<BasicRecipe, 'name'> = {

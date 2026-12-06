@@ -18,8 +18,8 @@ import {
   type FoodCreateRequest,
   type FoodListParams,
 } from '../../src/api/schemas/foods';
-import { createRecipes } from '../../src/fixtures/recipe-factory';
-import { createRegisteredUser } from '../../src/fixtures/user-factory';
+import { createRecipes } from '../../src/test-support/recipe-helpers';
+import { createRegisteredUser } from '../../src/test-support/user-helpers';
 
 // Registers a test user, then demonstrates how Mealie's session cookie and
 // bearer token authenticate that same user across login, refresh, and logout.
