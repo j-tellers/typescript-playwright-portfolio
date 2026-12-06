@@ -1,6 +1,6 @@
-import { test, expect } from '../../src/fixtures/fixtures';
-import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
 import { randomUUID } from 'node:crypto';
+import { expect, test } from '../../src/fixtures/fixtures';
+import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
 
 const buildBasicRecipe = (name: string): BasicRecipe => {
   return {

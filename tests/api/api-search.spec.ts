@@ -1,5 +1,5 @@
-import { expect, test } from '../../src/fixtures/fixtures';
 import { randomUUID } from 'node:crypto';
+import { expect, test } from '../../src/fixtures/fixtures';
 import { createRecipes, type RecipeInput } from '../../src/fixtures/recipe-factory';
 import {
   recipePaginationResponseSchema,
@@ -37,7 +37,7 @@ function checkPaginationLinks(
 
 // Checks a uniquely scoped, ordered recipe collection across all three pages,
 // including pagination guides, the complete result set, and exclusion of a control.
-test('Api search for recipes', async ({ mealieApi, baseURL }) => {
+test('API search for recipes', async ({ mealieApi, baseURL }) => {
   const returnedRecipes = [];
 
   // Scope the filter to this test's recipes, even when other tests run in parallel.

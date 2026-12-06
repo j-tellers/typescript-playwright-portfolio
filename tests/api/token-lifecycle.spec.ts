@@ -1,6 +1,6 @@
-import { expect, test } from '../../src/fixtures/fixtures';
 import { randomUUID } from 'node:crypto';
 import { request as apiRequest } from '@playwright/test';
+import { expect, test } from '../../src/fixtures/fixtures';
 import { mealieBaseUrl } from '../../src/config/config';
 import { MealieHttpClient } from '../../src/api/clients/mealie-api-client';
 import {

@@ -1,9 +1,17 @@
-import { expect, test } from '../../src/fixtures/fixtures';
 import { randomUUID } from 'node:crypto';
+import { expect, test } from '../../src/fixtures/fixtures';
 import { createInitialRecipe, comparableRecipe } from '../../src/fixtures/recipe-factory';
 import { createRegisteredUser } from '../../src/fixtures/user-factory';
-import { recipeResponseSchema, type RecipePatchRequest, type RecipeReplaceRequest } from '../../src/api/schemas/recipes';
-import { recipePatchErrorCases, recipePostErrorCases, type ValidationErrorExpectation } from '../../src/test-data/mealie/recipe-error-cases';
+import {
+  recipeResponseSchema,
+  type RecipePatchRequest,
+  type RecipeReplaceRequest,
+} from '../../src/api/schemas/recipes';
+import {
+  recipePatchErrorCases,
+  recipePostErrorCases,
+  type ValidationErrorExpectation,
+} from '../../src/test-data/mealie/recipe-error-cases';
 import { duplicateUserErrorCases } from '../../src/test-data/mealie/user-error-cases';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -17,7 +25,9 @@ function expectValidationErrors(body: unknown, expectedErrors: ValidationErrorEx
 
   const errors = body.detail;
   expect(errors).toHaveLength(expectedErrors.length);
-  expect(errors).toEqual(expect.arrayContaining(expectedErrors.map((error) => expect.objectContaining(error))));
+  expect(errors).toEqual(
+    expect.arrayContaining(expectedErrors.map(error => expect.objectContaining(error))),
+  );
 }
 
 function getUserIdentity(body: unknown) {
@@ -60,7 +70,11 @@ const baselineRecipeData: Omit<RecipePatchRequest, 'name'> = {
 test.describe('Recipe PATCH validation errors', () => {
   for (const patchErrorCase of recipePatchErrorCases) {
     test(`rejects ${patchErrorCase.name}`, async ({ mealieApi }) => {
-      const { recipeId, initialRecipe } = await createInitialRecipe(`TC_recipe_${patchErrorCase.name}`, mealieApi, baselineRecipeData);
+      const { recipeId, initialRecipe } = await createInitialRecipe(
+        `TC_recipe_${patchErrorCase.name}`,
+        mealieApi,
+        baselineRecipeData,
+      );
 
       const patchResponse = await mealieApi.patchRecipeRaw(recipeId, patchErrorCase.body, { throwOnError: false });
       expect(patchResponse.status).toBe(patchErrorCase.expectedStatus);
@@ -118,7 +132,11 @@ test('PUT rejects a replacement without a name', async ({ mealieApi }) => {
 
   const { recipeId, initialRecipe } = await createInitialRecipe('TC_recipe_03', mealieApi, baselineRecipeData);
 
-  const replaceResponse = await mealieApi.replaceRecipeRaw(recipeId, replacementRecipeData, { throwOnError: false });
+  const replaceResponse = await mealieApi.replaceRecipeRaw(
+    recipeId,
+    replacementRecipeData,
+    { throwOnError: false },
+  );
   expect(replaceResponse.status).toBe(422);
   expect(replaceResponse.headers['content-type']).toContain('application/json');
   expect(replaceResponse.body).toMatchObject({
@@ -140,7 +158,10 @@ test.describe('duplicate user creation errors', () => {
   for (const duplicateUserCase of duplicateUserErrorCases) {
     test(`rejects ${duplicateUserCase.name}`, async ({ mealieApi }) => {
       const suffix = randomUUID();
-      const [existingUser, duplicateUser] = [duplicateUserCase.existingUser, duplicateUserCase.duplicateUser].map((user) => ({
+      const [existingUser, duplicateUser] = [
+        duplicateUserCase.existingUser,
+        duplicateUserCase.duplicateUser,
+      ].map(user => ({
         ...user,
         username: `${user.username}-${suffix}`,
         email: user.email.replace('@', `-${suffix}@`),
@@ -155,7 +176,10 @@ test.describe('duplicate user creation errors', () => {
       const groupToken = await mealieApi.createInviteToken();
       const createUserResponse = await mealieApi.createUser(
         { ...duplicateUser, groupToken },
-        { throwOnError: false, headers: { 'Accept-Language': 'en-US' } },
+        {
+          throwOnError: false,
+          headers: { 'Accept-Language': 'en-US' },
+        },
       );
       expect(createUserResponse.status).toBe(duplicateUserCase.expectedStatus);
       expect(createUserResponse.headers['content-type']).toContain(duplicateUserCase.expectedContentType);
@@ -163,7 +187,10 @@ test.describe('duplicate user creation errors', () => {
       if (!isRecord(body) || !isRecord(body.detail)) {
         throw new Error('Expected an object conflict detail');
       }
-      expect(body.detail.message === duplicateUserCase.expectedMessage, `Expected ${duplicateUserCase.name} message`).toBe(true);
+      expect(
+        body.detail.message === duplicateUserCase.expectedMessage,
+        `Expected ${duplicateUserCase.name} message`,
+      ).toBe(true);
 
       const getUserAfterResponse = await mealieApi.getUser(existingUserId);
       expect(getUserAfterResponse.status).toBe(200);

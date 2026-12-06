@@ -25,7 +25,6 @@ export interface RecipePatchRequest {
   settings?: { public?: boolean; showNutrition?: boolean } | null;
 }
 
-
 export interface RecipePostRequest {
   name: string;
 }
@@ -46,7 +45,7 @@ export interface RecipeListParams {
   perPage?: number;
   orderBy?: string;
   orderDirection?: 'asc' | 'desc';
-};
+}
 
 const uuid = z.uuid();
 const uuid4 = z.uuidv4();

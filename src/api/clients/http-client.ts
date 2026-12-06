@@ -1,6 +1,6 @@
 import { errors, type APIRequestContext, type APIResponse } from '@playwright/test';
 
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface RequestOptions {
   params?: Record<string, string | number | boolean | undefined>;
@@ -23,7 +23,7 @@ export class HttpError extends Error {
     public readonly endpoint: string,
   ) {
     super(`${method} ${endpoint} failed with HTTP ${status}`);
-    this.name = "HttpError";
+    this.name = 'HttpError';
   }
 }
 
@@ -31,14 +31,19 @@ export class HttpRequestError extends Error {
   constructor(
     public readonly method: HttpMethod,
     public readonly endpoint: string,
-    public readonly reason: "invalid-url" | "timeout" | "network" | "response",
+    public readonly reason: 'invalid-url' | 'timeout' | 'network' | 'response',
     public readonly status?: number,
   ) {
-    const detail = reason === "invalid-url" ? "has an invalid URL" :
-      reason === "timeout" ? "timed out" :
-      reason === "network" ? "failed to complete the request" : "failed to read the response";
-    super(`${method} ${endpoint} ${detail}${status === undefined ? "" : ` (HTTP ${status})`}`);
-    this.name = "HttpRequestError";
+    const detail =
+      reason === 'invalid-url'
+        ? 'has an invalid URL'
+        : reason === 'timeout'
+          ? 'timed out'
+          : reason === 'network'
+            ? 'failed to complete the request'
+            : 'failed to read the response';
+    super(`${method} ${endpoint} ${detail}${status === undefined ? '' : ` (HTTP ${status})`}`);
+    this.name = 'HttpRequestError';
   }
 }
 
@@ -49,7 +54,7 @@ export class HttpResponseParseError extends Error {
     public readonly endpoint: string,
   ) {
     super(`${method} ${endpoint} returned invalid JSON (HTTP ${status})`);
-    this.name = "HttpResponseParseError";
+    this.name = 'HttpResponseParseError';
   }
 }
 
@@ -60,7 +65,7 @@ export class HttpClient {
     private readonly requestContext: APIRequestContext,
     private readonly baseUrl: string,
     private readonly defaultTimeoutMs = 10_000,
-    headers: Record<string, string> = { Accept: "application/json" },
+    headers: Record<string, string> = { Accept: 'application/json' },
   ) {
     this.defaultHeaders = new Headers(headers);
   }
@@ -70,7 +75,7 @@ export class HttpClient {
     try {
       url = new URL(path, this.baseUrl);
     } catch {
-      throw new HttpRequestError(method, "[invalid URL]", "invalid-url");
+      throw new HttpRequestError(method, '[invalid URL]', 'invalid-url');
     }
     const endpoint = url.pathname;
     for (const [k, v] of Object.entries(opts.params ?? {})) {
@@ -83,12 +88,12 @@ export class HttpClient {
     }
 
     if (opts.body !== undefined && opts.form !== undefined) {
-      throw new Error("A request cannot contain both a JSON body and form fields.");
+      throw new Error('A request cannot contain both a JSON body and form fields.');
     }
 
     let data: string | undefined;
     if (opts.body !== undefined) {
-      headers.set("Content-Type", "application/json");
+      headers.set('Content-Type', 'application/json');
       data = JSON.stringify(opts.body);
     }
 
@@ -103,21 +108,25 @@ export class HttpClient {
         failOnStatusCode: false,
       });
     } catch (error) {
-      throw new HttpRequestError(method, endpoint, error instanceof errors.TimeoutError ? "timeout" : "network");
+      throw new HttpRequestError(
+        method,
+        endpoint,
+        error instanceof errors.TimeoutError ? 'timeout' : 'network',
+      );
     }
 
     let raw: string;
     try {
       raw = await res.text();
     } catch {
-      throw new HttpRequestError(method, endpoint, "response", res.status());
+      throw new HttpRequestError(method, endpoint, 'response', res.status());
     }
     if (!res.ok() && (opts.throwOnError ?? true)) {
       throw new HttpError(res.status(), method, endpoint);
     }
 
     const responseHeaders = res.headers();
-    const isJson = (responseHeaders["content-type"] ?? "").includes("application/json");
+    const isJson = (responseHeaders['content-type'] ?? '').includes('application/json');
     let parsed: unknown = raw;
     if (isJson && raw.length > 0) {
       try {
@@ -136,19 +145,23 @@ export class HttpClient {
     };
   }
 
-  get<T>(path: string, opts?: Omit<RequestOptions, "body">) {
-    return this.request<T>("GET", path, opts);
+  get<T>(path: string, opts?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('GET', path, opts);
   }
-  post<T>(path: string, body?: unknown, opts?: Omit<RequestOptions, "body">) {
-    return this.request<T>("POST", path, { ...opts, body });
+
+  post<T>(path: string, body?: unknown, opts?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('POST', path, { ...opts, body });
   }
-  put<T>(path: string, body?: unknown, opts?: Omit<RequestOptions, "body">) {
-    return this.request<T>("PUT", path, { ...opts, body });
+
+  put<T>(path: string, body?: unknown, opts?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('PUT', path, { ...opts, body });
   }
-  patch<T>(path: string, body?: unknown, opts?: Omit<RequestOptions, "body">) {
-    return this.request<T>("PATCH", path, { ...opts, body });
+
+  patch<T>(path: string, body?: unknown, opts?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('PATCH', path, { ...opts, body });
   }
-  delete<T>(path: string, opts?: Omit<RequestOptions, "body">) {
-    return this.request<T>("DELETE", path, opts);
+
+  delete<T>(path: string, opts?: Omit<RequestOptions, 'body'>) {
+    return this.request<T>('DELETE', path, opts);
   }
 }
