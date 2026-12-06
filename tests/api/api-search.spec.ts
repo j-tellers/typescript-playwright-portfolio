@@ -67,6 +67,7 @@ test('API search for recipes', async ({ mealieApi, baseURL }) => {
   // GET /api/recipes: Verify the first two matches and the first-page guides.
   const firstSearchResponse = await mealieApi.getRecipes(firstSearch);
   expect(firstSearchResponse.status).toBe(200);
+  expect(firstSearchResponse.headers['content-type']).toContain('application/json');
   const firstSearchData = recipePaginationResponseSchema.parse(firstSearchResponse.body);
   expect(firstSearchData).toMatchObject({
     page: 1,
@@ -88,6 +89,7 @@ test('API search for recipes', async ({ mealieApi, baseURL }) => {
   // GET /api/recipes: Verify the middle page and its previous and next guides.
   const secondSearchResponse = await mealieApi.getRecipes(secondSearch);
   expect(secondSearchResponse.status).toBe(200);
+  expect(secondSearchResponse.headers['content-type']).toContain('application/json');
   const secondSearchData = recipePaginationResponseSchema.parse(secondSearchResponse.body);
   expect(secondSearchData).toMatchObject({
     page: 2,
@@ -109,6 +111,7 @@ test('API search for recipes', async ({ mealieApi, baseURL }) => {
   // GET /api/recipes: Verify the final match and the last-page guides.
   const thirdSearchResponse = await mealieApi.getRecipes(thirdSearch);
   expect(thirdSearchResponse.status).toBe(200);
+  expect(thirdSearchResponse.headers['content-type']).toContain('application/json');
   const thirdSearchData = recipePaginationResponseSchema.parse(thirdSearchResponse.body);
   expect(thirdSearchData).toMatchObject({
     page: 3,

@@ -44,6 +44,7 @@ test.describe('Recipe API workflows', () => {
 
     const patchResponse = await mealieApi.patchRecipe(recipeId, recipePatch);
     expect(patchResponse.status).toBe(200);
+    expect(patchResponse.headers['content-type']).toContain('application/json');
 
     const getResponse = await mealieApi.getRecipe(recipeId);
     expect(getResponse.status).toBe(200);
@@ -157,6 +158,7 @@ test.describe('Recipe API workflows', () => {
 
     const patchResponse = await mealieApi.patchRecipe(recipeId, collectionRecipePatch);
     expect(patchResponse.status).toBe(200);
+    expect(patchResponse.headers['content-type']).toContain('application/json');
 
     const getResponse = await mealieApi.getRecipe(recipeId);
     expect(getResponse.status).toBe(200);

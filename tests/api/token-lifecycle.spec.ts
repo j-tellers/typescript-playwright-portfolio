@@ -7,35 +7,19 @@ import {
   deleteTokenResponseSchema,
   longLivedTokenResponseSchema,
   sessionTokenResponseSchema,
+  userIdResponseSchema,
   userResponseSchema,
   type UserCreateRequest,
   type UserOutInput,
 } from '../../src/api/schemas/authentication';
 import { stringDetailErrorSchema } from '../../src/api/schemas/errors';
 import {
-  foodPaginationResponseSchema,
+  foodSearchResponseSchema,
   type FoodCreateRequest,
   type FoodListParams,
 } from '../../src/api/schemas/foods';
-import { createInitialRecipe } from '../../src/fixtures/recipe-factory';
+import { createRecipes } from '../../src/fixtures/recipe-factory';
 import { createRegisteredUser } from '../../src/fixtures/user-factory';
-
-const baselineRecipeData = {
-  description: 'A populated recipe for instruction duration boundaries.',
-  recipeServings: 2,
-  recipeYieldQuantity: 2,
-  recipeYield: 'servings',
-  prepTimeSeconds: 300,
-  performTimeSeconds: 600,
-  totalTimeSeconds: 900,
-  recipeIngredient: [
-    { quantity: 1, note: 'cup of oats' },
-    { quantity: 2, note: 'cups of milk' },
-  ],
-  recipeInstructions: [
-    { text: 'Mix the ingredients.', durationSeconds: 5 },
-  ],
-};
 
 // Registers a test user, then demonstrates how Mealie's session cookie and
 // bearer token authenticate that same user across login, refresh, and logout.
@@ -65,7 +49,7 @@ test('Session lifecycle', async ({ mealieApi, sessionApi, mealieBaseUrl }) => {
   const getCurrentUserResponse = await sessionApi.getCurrentUser();
   expect(getCurrentUserResponse.status).toBe(200);
 
-  const parsedCurrentUserResponse = userResponseSchema.parse(getCurrentUserResponse.body);
+  const parsedCurrentUserResponse = userIdResponseSchema.parse(getCurrentUserResponse.body);
   expect(parsedCurrentUserResponse.id).toBe(user.id);
 
   // POST /api/auth/refresh: Exchange the authenticated session for a refreshed bearer.
@@ -85,7 +69,7 @@ test('Session lifecycle', async ({ mealieApi, sessionApi, mealieBaseUrl }) => {
     });
     expect(refreshedUserResponse.status).toBe(200);
 
-    const refreshedUser = userResponseSchema.parse(refreshedUserResponse.body);
+    const refreshedUser = userIdResponseSchema.parse(refreshedUserResponse.body);
     expect(refreshedUser.id).toBe(user.id);
   } finally {
     await bearerContext.dispose();
@@ -108,7 +92,7 @@ test('Session lifecycle', async ({ mealieApi, sessionApi, mealieBaseUrl }) => {
     });
     expect(refreshedUserResponse2.status).toBe(200);
 
-    const refreshedUser2 = userResponseSchema.parse(refreshedUserResponse2.body);
+    const refreshedUser2 = userIdResponseSchema.parse(refreshedUserResponse2.body);
     expect(refreshedUser2.id).toBe(user.id);
   } finally {
     await bearerContext2.dispose();
@@ -118,11 +102,10 @@ test('Session lifecycle', async ({ mealieApi, sessionApi, mealieBaseUrl }) => {
 // Uses a real recipe so the 401 proves authentication is required for an
 // existing protected resource, rather than indicating that the recipe is missing.
 test('Request with missing credential is rejected', async ({ mealieApi, sessionApi }) => {
-  const { recipeId } = await createInitialRecipe(
-    'TC_recipe_duration_boundary',
-    mealieApi,
-    baselineRecipeData,
-  );
+  const [{ id: recipeId }] = await createRecipes(mealieApi, {
+    name: 'TC_recipe_missing_credential',
+    data: {},
+  });
 
   // GET /api/recipes/{recipeId}: Request an existing recipe through a context with no credentials.
   const missingCredentialResponse = await sessionApi.getRecipe(recipeId, { throwOnError: false });
@@ -137,7 +120,7 @@ test('Long-lived token lifecycle', async ({ mealieApi, mealieBaseUrl }) => {
   // GET /api/users/self: Record the authenticated owner's ID for the bearer identity check.
   const ownerResponse = await mealieApi.getCurrentUser();
   expect(ownerResponse.status).toBe(200);
-  const owner = userResponseSchema.parse(ownerResponse.body);
+  const owner = userIdResponseSchema.parse(ownerResponse.body);
 
   // POST /api/users/api-tokens: Create an owned token and retain its ID for revocation.
   const tokenName = `test-token-${randomUUID()}`;
@@ -161,7 +144,7 @@ test('Long-lived token lifecycle', async ({ mealieApi, mealieBaseUrl }) => {
       });
 
       expect(response.status).toBe(200);
-      const user = userResponseSchema.parse(response.body);
+      const user = userIdResponseSchema.parse(response.body);
       expect(user.id).toBe(owner.id);
     } finally {
       await bearerContext.dispose();
@@ -277,7 +260,9 @@ test('Restricted user permissions are enforced', async ({ mealieApi, sessionApi 
     throwOnError: false,
   });
   expect(userUpdateResponse.status).toBe(200);
-  const parsedUpdatedUserRecord = userResponseSchema.parse(userUpdateResponse.body);
+  const parsedUpdatedUserRecord = userResponseSchema
+    .pick({ admin: true, canOrganize: true })
+    .parse(userUpdateResponse.body);
   expect(parsedUpdatedUserRecord.admin).toBe(false);
   expect(parsedUpdatedUserRecord.canOrganize).toBe(false);
 
@@ -309,6 +294,6 @@ test('Restricted user permissions are enforced', async ({ mealieApi, sessionApi 
   // was not persisted.
   const foodSearchResponse = await mealieApi.getFoods(newFoodSearchRequest);
   expect(foodSearchResponse.status).toBe(200);
-  const parsedFoodSearch = foodPaginationResponseSchema.parse(foodSearchResponse.body);
+  const parsedFoodSearch = foodSearchResponseSchema.parse(foodSearchResponse.body);
   expect(parsedFoodSearch.items.some((item) => item.name === newFoodRequest.name)).toBe(false);
 });

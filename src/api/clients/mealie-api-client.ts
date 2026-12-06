@@ -91,10 +91,6 @@ export class MealieHttpClient extends HttpClient {
     return this.get<unknown>('/api/foods', { ...options, params });
   }
 
-  getFood(id: string, options?: AuthRequestOptions) {
-    return this.get<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
-  }
-
   deleteFood(id: string, options?: AuthRequestOptions) {
     return this.delete<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
   }
@@ -149,10 +145,6 @@ export class MealieHttpClient extends HttpClient {
 
   createInvitation(body: InvitationCreateRequest, options?: AuthRequestOptions) {
     return this.post<unknown>('/api/households/invitations', body, options);
-  }
-
-  getInvitations(options?: AuthRequestOptions) {
-    return this.get<unknown>('/api/households/invitations', options);
   }
 
   async createInviteToken(options?: RecipeRequestOptions): Promise<string> {

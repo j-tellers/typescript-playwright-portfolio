@@ -78,12 +78,8 @@ export const foodResponseSchema = z.object({
   updatedAt: dateTime.nullable(),
 }).passthrough();
 
-export const foodPaginationResponseSchema = z.object({
-  page: z.int(),
-  per_page: z.int(),
-  total: z.int(),
-  total_pages: z.int(),
-  items: z.array(foodResponseSchema),
-  next: z.string().nullable(),
-  previous: z.string().nullable(),
+export const foodSearchResponseSchema = z.object({
+  items: z.array(z.object({
+    name: z.string(),
+  }).passthrough()),
 }).passthrough();

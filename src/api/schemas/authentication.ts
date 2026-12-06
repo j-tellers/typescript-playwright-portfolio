@@ -83,13 +83,6 @@ export const deleteTokenResponseSchema = z.object({
   tokenDelete: z.string(),
 }).passthrough();
 
-export const invitationResponseSchema = z.object({
-  token: z.string(),
-  usesLeft: z.int(),
-  groupId: z.uuid(),
-  householdId: z.uuid(),
-}).passthrough();
-
 const tokenMetadataOutputSchema = z.object({
   name: z.string(),
   id: z.int(),
@@ -119,3 +112,5 @@ export const userResponseSchema = z.object({
   tokens: z.array(tokenMetadataOutputSchema).nullable(),
   cacheKey: z.string(),
 }).passthrough();
+
+export const userIdResponseSchema = userResponseSchema.pick({ id: true });

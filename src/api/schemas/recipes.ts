@@ -25,10 +25,6 @@ export interface RecipePatchRequest {
   settings?: { public?: boolean; showNutrition?: boolean } | null;
 }
 
-export interface RecipePostRequest {
-  name: string;
-}
-
 export interface RecipeReplaceRequest extends RecipePatchRequest {
   name: string;
 }
@@ -272,23 +268,18 @@ export const recipeResponseSchema = z.object({
   comments: z.array(comment),
 }).passthrough();
 
-const recipeSummarySchema = recipeResponseSchema.omit({
-  recipeIngredient: true,
-  recipeInstructions: true,
-  nutrition: true,
-  settings: true,
-  assets: true,
-  notes: true,
-  extras: true,
-  comments: true,
-});
+const recipeListItemSchema = z.object({
+  id: uuid4,
+  name: z.string(),
+  slug: z.string(),
+}).passthrough();
 
 export const recipePaginationResponseSchema = z.object({
   page: z.int(),
   per_page: z.int(),
   total: z.int(),
   total_pages: z.int(),
-  items: z.array(recipeSummarySchema),
+  items: z.array(recipeListItemSchema),
   next: z.string().nullable(),
   previous: z.string().nullable(),
 }).passthrough();

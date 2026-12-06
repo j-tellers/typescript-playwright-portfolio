@@ -11,15 +11,3 @@ export const permissionErrorSchema = z.object({
     exception: z.null(),
   }).passthrough(),
 }).passthrough();
-
-const validationErrorSchema = z.object({
-  loc: z.array(z.union([z.string(), z.number()])),
-  msg: z.string(),
-  type: z.string(),
-  input: z.unknown().optional(),
-  ctx: z.record(z.string(), z.unknown()).optional(),
-}).passthrough();
-
-export const httpValidationErrorSchema = z.object({
-  detail: z.array(validationErrorSchema).optional(),
-}).passthrough();
