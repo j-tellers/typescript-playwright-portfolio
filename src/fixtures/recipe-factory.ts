@@ -4,7 +4,7 @@ import { recipeResponseSchema, type RecipePatchRequest } from '../api/schemas/re
 import type { TrackedMealieHttpClient } from './tracked-mealie-api-client';
 import type { z } from 'zod';
 
-type RecipeInput = {
+export type RecipeInput = {
   name: string;
   data: Omit<RecipePatchRequest, 'name'>;
 };

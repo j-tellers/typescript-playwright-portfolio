@@ -40,6 +40,14 @@ export interface BasicRecipe extends RecipePatchRequest {
   recipeInstructions: { text: string }[];
 }
 
+export interface RecipeListParams {
+  queryFilter?: string;
+  page?: number;
+  perPage?: number;
+  orderBy?: string;
+  orderDirection?: 'asc' | 'desc';
+};
+
 const uuid = z.uuid();
 const uuid4 = z.uuidv4();
 const dateTime = z.iso.datetime({ offset: true });
@@ -264,3 +272,26 @@ export const recipeResponseSchema = z.object({
   extras,
   comments: z.array(comment),
 }).passthrough();
+
+const recipeSummarySchema = recipeResponseSchema.omit({
+  recipeIngredient: true,
+  recipeInstructions: true,
+  nutrition: true,
+  settings: true,
+  assets: true,
+  notes: true,
+  extras: true,
+  comments: true,
+});
+
+export const recipePaginationResponseSchema = z.object({
+  page: z.int(),
+  per_page: z.int(),
+  total: z.int(),
+  total_pages: z.int(),
+  items: z.array(recipeSummarySchema),
+  next: z.string().nullable(),
+  previous: z.string().nullable(),
+}).passthrough();
+
+export interface RecipePaginationResponse extends z.infer<typeof recipePaginationResponseSchema> {}

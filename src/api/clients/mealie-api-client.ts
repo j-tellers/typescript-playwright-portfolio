@@ -5,6 +5,7 @@ import type {
     RecipeCreateRequest,
     RecipePatchRequest,
     RecipeReplaceRequest,
+    RecipeListParams,
 } from "../schemas/recipes";
 import type { FoodCreateRequest, FoodListParams } from "../schemas/foods";
 import type {
@@ -59,6 +60,10 @@ export class MealieHttpClient extends HttpClient {
 
     getRecipe(idOrSlug: string, options?: Omit<RequestOptions, "body">) {
         return this.get<unknown>(`/api/recipes/${encodeURIComponent(idOrSlug)}`, options);
+    }
+
+    getRecipes(query: RecipeListParams) {
+        return this.get<unknown>('/api/recipes', { params: { ...query } });
     }
 
     getRecipeBySlug(slug: string, options?: Omit<RequestOptions, "body">) {
