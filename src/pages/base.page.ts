@@ -1,10 +1,10 @@
-import {type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export class BasePage {
-    readonly page: Page;
+  constructor(protected readonly page: Page) {}
 
- constructor(page: Page){
-    this.page = page;
- }
+  protected async waitForPageReady(url: string, readyLocator: Locator): Promise<void> {
+    await expect(this.page).toHaveURL(url);
+    await expect(readyLocator).toBeVisible();
+  }
 }
-

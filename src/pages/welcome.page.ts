@@ -1,23 +1,20 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from '@playwright/test';
+
 import { BasePage } from './base.page';
 
 export class WelcomePage extends BasePage {
-  readonly welcomeText: Locator;
-  readonly welcomePageURL: string;
+  private readonly welcomeText: Locator;
+  private readonly welcomePageURL: string;
 
   constructor(page: Page) {
     super(page);
-    this.welcomeText = page.getByText('Welcome to Mealie! Let\'s get started');
+    this.welcomeText = this.page.getByText('Welcome to Mealie! Let\'s get started');
     this.welcomePageURL = '/admin/setup';
   }
-   static async attach(page: Page): Promise<WelcomePage> {
+
+  static async attach(page: Page): Promise<WelcomePage> {
     const instance = new WelcomePage(page);
-    await instance.waitForLoad();
+    await instance.waitForPageReady(instance.welcomePageURL, instance.welcomeText);
     return instance;
   }
-  protected async waitForLoad(): Promise<void> {
-    await expect(this.page).toHaveURL(`${this.welcomePageURL}`);
-    await expect(this.welcomeText).toBeVisible();
-  } 
-
 }
