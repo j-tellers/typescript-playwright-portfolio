@@ -95,6 +95,14 @@ export class MealieHttpClient extends HttpClient {
     return this.delete<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
   }
 
+  createUnit(body: { name: string }, options?: AuthRequestOptions) {
+    return this.post<unknown>('/api/units', body, options);
+  }
+
+  deleteUnit(id: string, options?: AuthRequestOptions) {
+    return this.delete<unknown>(`/api/units/${encodeURIComponent(id)}`, options);
+  }
+
   getCurrentUser(options?: AuthRequestOptions) {
     return this.get<MealieUser>('/api/users/self', options);
   }

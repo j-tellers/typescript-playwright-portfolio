@@ -1,4 +1,4 @@
-import { request, type APIRequestContext } from '@playwright/test';
+import { request, type APIRequestContext, type Page } from '@playwright/test';
 import { MealieHttpClient } from '../api/clients/mealie-api-client';
 import { HttpError } from '../api/clients/http-client';
 import { mealieBaseUrl } from '../config/config';
@@ -61,6 +61,7 @@ export async function initializeMealieAdmin(): Promise<void> {
 }
 
 type AuthFixtures = {
+  authenticatedPage: Page;
   mealieApi: TrackedMealieHttpClient;
   sessionApi: MealieHttpClient;
 };
@@ -71,6 +72,11 @@ type AuthWorkerFixtures = {
 };
 
 export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
+  authenticatedPage: async ({ page, mealieBaseUrl, mealieCredentials }, use) => {
+    const client = new MealieHttpClient(page.request, mealieBaseUrl);
+    await client.login(mealieCredentials);
+    await use(page);
+  },
   sessionApi: async ({ request, mealieBaseUrl }, use) => {
     await use(new MealieHttpClient(request, mealieBaseUrl));
   },
@@ -95,6 +101,7 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
       for (const cleanup of [
         () => client.cleanupRecipes(),
         () => client.cleanupFoods(),
+        () => client.cleanupUnits(),
         () => client.cleanupUsers(),
       ]) {
         try {

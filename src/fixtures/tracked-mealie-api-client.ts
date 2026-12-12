@@ -7,6 +7,7 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
   private readonly recipeIds = new Set<string>();
   private readonly userIds = new Set<string>();
   private readonly foodIds = new Set<string>();
+  private readonly unitIds = new Set<string>();
   private readonly createdRecipeIds = new Map<string, string>();
 
   override async createFood(...args: Parameters<MealieHttpClient['createFood']>) {
@@ -29,6 +30,24 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
       throw new Error('Created food did not return a valid ID; the food could not be tracked.');
     }
     this.foodIds.add(food.id);
+  }
+
+  override async createUnit(...args: Parameters<MealieHttpClient['createUnit']>) {
+    const response = await super.createUnit(...args);
+    if (response.status < 200 || response.status >= 300) {
+      return response;
+    }
+
+    const unit = response.body;
+    if (
+      typeof unit !== 'object' || unit === null ||
+      !('id' in unit) || typeof unit.id !== 'string' ||
+      !uuidV4Pattern.test(unit.id)
+    ) {
+      throw new Error('Created unit did not return a valid ID; the unit could not be tracked.');
+    }
+    this.unitIds.add(unit.id);
+    return response;
   }
 
   override async createUser(...args: Parameters<MealieHttpClient['createUser']>) {
@@ -58,7 +77,16 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     if (typeof response.body !== 'string' || !response.body) {
       throw new Error('Recipe creation did not return a valid slug; the recipe could not be tracked.');
     }
-    const recipe = (await super.getRecipe(response.body)).body;
+    await this.trackCreatedRecipeSlug(response.body);
+    return response;
+  }
+
+  async trackCreatedRecipeSlug(slug: string): Promise<void> {
+    if (!slug.trim()) {
+      throw new Error('Created recipe did not return a valid slug; the recipe could not be tracked.');
+    }
+
+    const recipe = (await super.getRecipe(slug)).body;
     if (
       typeof recipe !== 'object' || recipe === null ||
       !('id' in recipe) || typeof recipe.id !== 'string' ||
@@ -67,8 +95,7 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
       throw new Error('Created recipe did not return a valid ID; the recipe could not be tracked.');
     }
     this.recipeIds.add(recipe.id);
-    this.createdRecipeIds.set(response.body, recipe.id);
-    return response;
+    this.createdRecipeIds.set(slug, recipe.id);
   }
 
   getCreatedRecipeId(slug: string): string {
@@ -130,6 +157,24 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     }
     if (failures.length > 0) {
       throw new Error(`Failed to clean up foods:\n${failures.join('\n')}`);
+    }
+  }
+
+  async cleanupUnits(): Promise<void> {
+    const failures: string[] = [];
+    for (const id of this.unitIds) {
+      try {
+        await super.deleteUnit(id);
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 404) {
+          continue;
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${id}: ${message}`);
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(`Failed to clean up units:\n${failures.join('\n')}`);
     }
   }
 }
