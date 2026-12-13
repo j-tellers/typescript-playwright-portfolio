@@ -289,11 +289,21 @@ test('denies food creation by a non-admin user without persisting it', async ({ 
     'Expected the food permission error message',
   ).toBe(true);
 
-  const newFoodSearchRequest: FoodListParams = { search: newFoodRequest.name };
+  const newFoodSearchRequest: FoodListParams = { search: newFoodRequest.name, page: 1 };
 
   // GET /api/foods?search=...: Use the admin client to confirm the denied food was not persisted.
   const foodSearchResponse = await mealieApi.getFoods(newFoodSearchRequest);
   expect(foodSearchResponse.status).toBe(200);
   const parsedFoodSearch = foodSearchResponseSchema.parse(foodSearchResponse.body);
+  expect(parsedFoodSearch.page).toBe(1);
+  expect(parsedFoodSearch.items).toHaveLength(parsedFoodSearch.total);
   expect(parsedFoodSearch.items.some((item) => item.name === newFoodRequest.name)).toBe(false);
+
+  // Confirm the same search finds the name after an allowed, fixture-tracked creation.
+  const controlFoodResponse = await mealieApi.createFood(newFoodRequest);
+  expect(controlFoodResponse.status).toBe(201);
+  const controlSearchResponse = await mealieApi.getFoods(newFoodSearchRequest);
+  expect(controlSearchResponse.status).toBe(200);
+  const controlSearch = foodSearchResponseSchema.parse(controlSearchResponse.body);
+  expect(controlSearch.items.some((item) => item.name === newFoodRequest.name)).toBe(true);
 });

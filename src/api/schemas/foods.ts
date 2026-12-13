@@ -79,6 +79,8 @@ export const foodResponseSchema = z.object({
 }).passthrough();
 
 export const foodSearchResponseSchema = z.object({
+  page: z.int().min(1),
+  total: z.int().min(0),
   items: z.array(z.object({
     name: z.string(),
   }).passthrough()),
