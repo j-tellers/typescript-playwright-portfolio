@@ -9,7 +9,7 @@ type RecipeDurationBoundaryCase = {
 );
 
 export const recipeDurationBoundaryCases: RecipeDurationBoundaryCase[] = [
-  // Check the lower limit with a rejected negative value and the target's zero normalization.
+  // Check the lower limit, including the target's zero normalization.
   {
     name: 'rejects a negative instruction duration (-1 seconds)',
     durationSeconds: -1,
@@ -27,6 +27,13 @@ export const recipeDurationBoundaryCases: RecipeDurationBoundaryCase[] = [
     kind: 'accepted',
     expectedStatus: 200,
     expectedDuration: null,
+  },
+  {
+    name: 'accepts the minimum positive instruction duration (1 second)',
+    durationSeconds: 1,
+    kind: 'accepted',
+    expectedStatus: 200,
+    expectedDuration: 1,
   },
   // Check the upper limit immediately below, at, and above the maximum.
   {
