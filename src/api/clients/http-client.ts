@@ -33,12 +33,13 @@ export class HttpRequestError extends Error {
     public readonly endpoint: string,
     public readonly reason: 'invalid-url' | 'timeout' | 'network' | 'response',
     public readonly status?: number,
+    timeoutMs?: number,
   ) {
     const detail =
       reason === 'invalid-url'
         ? 'has an invalid URL'
         : reason === 'timeout'
-          ? 'timed out'
+          ? `timed out${timeoutMs === undefined ? '' : ` after ${timeoutMs} ms`}`
           : reason === 'network'
             ? 'failed to complete the request'
             : 'failed to read the response';
@@ -112,6 +113,8 @@ export class HttpClient {
         method,
         endpoint,
         error instanceof errors.TimeoutError ? 'timeout' : 'network',
+        undefined,
+        this.defaultTimeoutMs,
       );
     }
 
