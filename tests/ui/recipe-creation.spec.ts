@@ -58,39 +58,46 @@ test.describe('Recipe creation workflows', () => {
         })),
       };
 
-      await authenticatedPage.goto('/g/home');
-      await navigation.createNewManualRecipe();
-      await recipeCreate.enterRecipeName(recipeName);
-      const recipeId = await createAndTrackUiRecipe(authenticatedPage, recipeCreate, mealieApi);
+      const recipeId = await test.step('Create the recipe', async () => {
+        await authenticatedPage.goto('/g/home');
+        await navigation.createNewManualRecipe();
+        await recipeCreate.enterRecipeName(recipeName);
+        return createAndTrackUiRecipe(authenticatedPage, recipeCreate, mealieApi);
+      });
 
-      await recipeEditor.setRecipeName(recipeName);
-      await recipeEditor.setServings(recipeCase.servings);
-      await recipeEditor.setPrepTimeHour(recipeCase.prepTime.hours);
-      await recipeEditor.setPrepTimeMinute(recipeCase.prepTime.minutes);
-      await recipeEditor.setCookTimeHour(recipeCase.cookTime.hours);
-      await recipeEditor.setCookTimeMinute(recipeCase.cookTime.minutes);
-      await recipeEditor.setTotalTimeHour(recipeCase.totalTime.hours);
-      await recipeEditor.setTotalTimeMinute(recipeCase.totalTime.minutes);
-      await recipeEditor.setDescription(recipeCase.description);
+      await test.step('Enter recipe details', async () => {
+        await recipeEditor.setRecipeName(recipeName);
+        await recipeEditor.setServings(recipeCase.servings);
+        await recipeEditor.setPrepTimeHour(recipeCase.prepTime.hours);
+        await recipeEditor.setPrepTimeMinute(recipeCase.prepTime.minutes);
+        await recipeEditor.setCookTimeHour(recipeCase.cookTime.hours);
+        await recipeEditor.setCookTimeMinute(recipeCase.cookTime.minutes);
+        await recipeEditor.setTotalTimeHour(recipeCase.totalTime.hours);
+        await recipeEditor.setTotalTimeMinute(recipeCase.totalTime.minutes);
+        await recipeEditor.setDescription(recipeCase.description);
 
-      for (const ingredient of ingredients) {
-        await recipeEditor.addIngredient(ingredient);
-      }
+        for (const ingredient of ingredients) {
+          await recipeEditor.addIngredient(ingredient);
+        }
 
-      for (const instruction of recipeCase.instructions) {
-        await recipeEditor.addInstruction(instruction);
-      }
+        for (const instruction of recipeCase.instructions) {
+          await recipeEditor.addInstruction(instruction);
+        }
+      });
 
-      await recipeEditor.clickSaveRecipeButton();
-      await recipePage.waitForIngredientCount(recipeCase.ingredients.length);
-      await expectSavedRecipeName(mealieApi, recipeId, recipeName);
-
-      await recipePage.expectRecipe(expected);
+      await test.step('Save and verify the recipe', async () => {
+        await recipeEditor.clickSaveRecipeButton();
+        await recipePage.waitForIngredientCount(recipeCase.ingredients.length);
+        await expectSavedRecipeName(mealieApi, recipeId, recipeName);
+        await recipePage.expectRecipe(expected);
+      });
       const savedRecipeUrl = authenticatedPage.url();
 
-      await authenticatedPage.goto('/g/home');
-      await authenticatedPage.goto(savedRecipeUrl);
-      await recipePage.expectRecipe(expected);
+      await test.step('Reopen and verify persisted values', async () => {
+        await authenticatedPage.goto('/g/home');
+        await authenticatedPage.goto(savedRecipeUrl);
+        await recipePage.expectRecipe(expected);
+      });
     });
   }
 
