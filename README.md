@@ -1,23 +1,50 @@
-A TypeScript and Playwright test automation portfolio for the Mealie web application and API.
+# TypeScript Playwright Portfolio
 
-## Running tests
+A TypeScript and Playwright portfolio testing [Mealie](https://mealie.io/)'s UI and API. It covers recipe workflows, authentication and permissions, validation and boundary cases, and cross-browser behavior.
 
-Run commands from the project directory.
+## Setup
 
-**Full suite** (one worker):
+Run the following commands in PowerShell from the project directory.
+
+Prerequisites:
+
+- Windows with Windows PowerShell (`powershell.exe`).
+- Node.js 24.20.0 (see `.nvmrc`) and npm.
+- Docker Desktop running with Docker Compose v2.
+- Internet access for the initial dependency, browser, and Docker image downloads; port `9925` available on localhost.
 
 ```powershell
-npx playwright test
+npm ci
+npx playwright install
 ```
 
-**API tests and API smoke** (up to two workers):
+Tests automatically start the pinned Mealie v3.31.0 container, wait for it to be ready at `http://localhost:9925`, and stop it afterward. The application is bound to localhost.
+
+Test setup and teardown remove the `playwright-portfolio-mealie-test` Compose project's volume and all data in it. Run test commands one at a time; concurrent runs share the same Mealie instance.
+
+## Common commands
 
 ```powershell
-npx playwright test api --project=primary --workers=2
-```
+# Full suite (one worker)
+npm test
 
-**Headed UI tests** (all browser projects):
+# Smoke tests: API and administrator login
+npm run test:smoke
 
-```powershell
+# API tests and API smoke (up to two workers)
+npx playwright test 'tests.api.' 'recipe-api-smoke[.]spec[.]ts' --project=primary --workers=2
+
+# Headed UI tests, including login smoke
 npx playwright test --project='ui-*' --headed --workers=1
+
+# Type-check
+npm run typecheck
+```
+
+## Reports
+
+The HTML report is written to `test-reports` after passing or failing runs. It opens automatically locally, but not when `CI` is set. To open it manually:
+
+```powershell
+npx playwright show-report test-reports
 ```
