@@ -2,9 +2,9 @@ import { expect, test } from '../../src/fixtures/fixtures';
 import { LoginPage } from '../../src/pages/login.page';
 
 test(
-  'Administrator login reaches the home page',
+  'logs in as the administrator and reaches the home page',
   async ({ page, mealieBaseUrl, mealieCredentials }) => {
-    // Global setup initializes this administrator; login() waits for the home page to load.
+    // Global setup verifies the administrator account; login() waits for the home page to be ready.
     await page.goto(mealieBaseUrl);
 
     const username = mealieCredentials.username;

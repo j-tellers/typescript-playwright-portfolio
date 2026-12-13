@@ -15,7 +15,7 @@ Two-user recipe workflow:
 - Unlock the recipe as the owner, then save an edit as the member.
 - Reload both pages to verify the member's change persisted.
 */
-test('owner and member collaborate on a recipe', async ({ authenticatedPage: adminPage, browser, mealieApi, mealieBaseUrl }) => {
+test('restricts locked recipe editing to the owner, then allows member edits after unlock', async ({ authenticatedPage: adminPage, browser, mealieApi, mealieBaseUrl }) => {
   // The API fixture tracks this test's member and recipe for cleanup.
   const memberCredentials: UserCreateRequest = {
     email: `user-${randomUUID()}@example.com`,

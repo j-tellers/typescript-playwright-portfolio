@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { mealieBaseUrl } from './src/config/config';
 
 const uiTests = '**/ui/**/*.spec.ts';
-const uiSmokeTest = '**/smoke/initialize-and-login.spec.ts';
+const uiSmokeTest = '**/smoke/administrator-login-smoke.spec.ts';
 
 export default defineConfig({
   testDir: './tests',

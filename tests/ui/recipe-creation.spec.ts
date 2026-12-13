@@ -10,7 +10,7 @@ import { createAndTrackUiRecipe, expectSavedRecipeName } from '../../src/test-su
 
 /*
 Recipe creation workflow:
-- Each dataset entry is a separately reported test with a unique recipe name, multiple ingredients and instructions, and all recipe fields.
+- Each dataset entry is a separately reported test with a unique recipe name, description, servings, times, ingredients, and instructions.
 - Add each ingredient separately, then fill its quantity, food, unit, and optional note.
 - Save and verify the immediately displayed recipe page, then navigate away and reopen to verify persisted values.
 - Track each UI-created recipe when the editor opens; fixture teardown deletes tracked resources.
@@ -94,7 +94,7 @@ test.describe('Recipe creation workflows', () => {
     });
   }
 
-  test('shows validation when the recipe name is empty', async ({ authenticatedPage, mealieApi }) => {
+  test('requires a recipe name to create or save a recipe', async ({ authenticatedPage, mealieApi }) => {
     const navigation = new SideNavigationPanel(authenticatedPage);
     const recipeCreate = new RecipeCreatePage(authenticatedPage);
     const recipeEditor = new RecipeEditPage(authenticatedPage);
@@ -127,7 +127,7 @@ test.describe('Recipe creation workflows', () => {
     await expectSavedRecipeName(mealieApi, recipeId, recipeName);
   });
 
-  test('handles a duplicate recipe name', async ({ authenticatedPage, mealieApi }) => {
+  test('rejects a duplicate recipe rename and preserves both recipes', async ({ authenticatedPage, mealieApi }) => {
     const navigation = new SideNavigationPanel(authenticatedPage);
     const recipeCreate = new RecipeCreatePage(authenticatedPage);
     const recipeEditor = new RecipeEditPage(authenticatedPage);
