@@ -48,3 +48,7 @@ The HTML report is written to `test-reports` after passing or failing runs. It o
 ```powershell
 npx playwright show-report test-reports
 ```
+
+## GitHub Actions
+
+The **Playwright Test Suite** workflow runs the tests and type-checks the project. View results under the repository's **Actions** tab; the full HTML report is available to download from the workflow run.
