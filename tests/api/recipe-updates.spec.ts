@@ -87,6 +87,17 @@ test.describe('Recipe API workflows', () => {
     const replacement = { ...replacementRecipeData, name: expectedRecipe.name };
     const replaceResponse = await mealieApi.replaceRecipe(recipeId, replacement);
     expect(replaceResponse.status).toBe(200);
+    expect(replaceResponse.headers['content-type']).toContain('application/json');
+    const replacementResponseRecipe = recipeResponseSchema.parse(replaceResponse.body);
+    expect(replacementResponseRecipe).toMatchObject({
+      id: initialRecipe.id,
+      slug: initialRecipe.slug,
+      name: replacement.name,
+      description: replacement.description,
+      recipeServings: 0,
+      recipeYieldQuantity: 0,
+      recipeInstructions: [],
+    });
 
     const getResponse = await mealieApi.getRecipe(recipeId);
     expect(getResponse.status).toBe(200);

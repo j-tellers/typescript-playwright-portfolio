@@ -12,7 +12,7 @@ import {
   type UserCreateRequest,
   type UserOutInput,
 } from '../../src/api/schemas/authentication';
-import { stringDetailErrorSchema } from '../../src/api/schemas/errors';
+import { permissionErrorSchema, stringDetailErrorSchema } from '../../src/api/schemas/errors';
 import {
   foodSearchResponseSchema,
   type FoodCreateRequest,
@@ -275,9 +275,19 @@ test('denies food creation by a non-admin user without persisting it', async ({ 
   // POST /api/foods: Attempt creation as the restricted user and track any unexpected success for cleanup.
   const postFoodResponse = await sessionApi.createFood(newFoodRequest, {
     throwOnError: false,
+    headers: { 'Accept-Language': 'en-US' },
   });
   mealieApi.trackCreatedFood(postFoodResponse);
   expect(postFoodResponse.status).toBe(403);
+  const permissionError = permissionErrorSchema.safeParse(postFoodResponse.body);
+  if (!permissionError.success) {
+    throw new Error('Expected a food permission error response');
+  }
+  expect(permissionError.data.detail.error).toBe(true);
+  expect(
+    permissionError.data.detail.message === 'You do not have permission to perform this action',
+    'Expected the food permission error message',
+  ).toBe(true);
 
   const newFoodSearchRequest: FoodListParams = { search: newFoodRequest.name };
 
