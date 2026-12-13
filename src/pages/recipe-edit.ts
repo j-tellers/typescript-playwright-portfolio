@@ -165,7 +165,9 @@ export class RecipeEditPage extends BasePage {
     await this.settingsButton.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await this.settingsButton.click();
     await expect(this.lockedCheckbox).toBeChecked();
-    await this.lockedCheckbox.uncheck();
+    // A pointer click makes Firefox scroll mid-animation, which closes the menu; the keyboard does not.
+    await this.lockedCheckbox.press('Space');
+    await expect(this.lockedCheckbox).not.toBeChecked();
   }
 
   private async addIngredientRow(): Promise<Locator> {
