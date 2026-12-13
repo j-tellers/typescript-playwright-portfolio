@@ -3,6 +3,7 @@ import { mealieBaseUrl } from './src/config/config';
 
 const uiTests = '**/ui/**/*.spec.ts';
 const uiSmokeTest = '**/smoke/administrator-login-smoke.spec.ts';
+const uiScreenshots = { screenshot: 'only-on-failure' as const };
 
 export default defineConfig({
   testDir: './tests',
@@ -13,10 +14,10 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: 'test-reports', open: 'always' }]],
   projects: [
     { name: 'primary', testIgnore: [uiTests, uiSmokeTest] },
-    { name: 'ui-smoke', testMatch: uiSmokeTest, use: { browserName: 'chromium' } },
-    { name: 'ui-chromium', testMatch: uiTests, use: { browserName: 'chromium' } },
-    { name: 'ui-firefox', testMatch: uiTests, use: { browserName: 'firefox' } },
-    { name: 'ui-webkit', testMatch: uiTests, use: { browserName: 'webkit' } },
+    { name: 'ui-smoke', testMatch: uiSmokeTest, use: { ...uiScreenshots, browserName: 'chromium' } },
+    { name: 'ui-chromium', testMatch: uiTests, use: { ...uiScreenshots, browserName: 'chromium' } },
+    { name: 'ui-firefox', testMatch: uiTests, use: { ...uiScreenshots, browserName: 'firefox' } },
+    { name: 'ui-webkit', testMatch: uiTests, use: { ...uiScreenshots, browserName: 'webkit' } },
   ],
   use: {
     baseURL: mealieBaseUrl,
