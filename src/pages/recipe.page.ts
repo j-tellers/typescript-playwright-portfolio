@@ -29,6 +29,7 @@ export class RecipePage extends BasePage {
   private readonly main: Locator;
   private readonly recipeName: Locator;
   private readonly description: Locator;
+  private readonly editButton: Locator;
   private readonly servings: Locator;
   private readonly prepTime: Locator;
   private readonly cookTime: Locator;
@@ -43,6 +44,7 @@ export class RecipePage extends BasePage {
     this.recipeName = this.main.locator('.v-card-title.text-h5.text-wrap.text-center');
     const recipeHeader = this.recipeName.locator('..').locator('..');
     this.description = recipeHeader.locator('div.my-3');
+    this.editButton = this.main.locator('.custom-btn-group > div > button[aria-describedby]');
     this.prepTime = recipeHeader.getByText('Prep Time', { exact: true }).locator('..');
     this.cookTime = recipeHeader.getByText('Cook Time', { exact: true }).locator('..');
     this.totalTime = recipeHeader.getByText('Total Time', { exact: true }).locator('..');
@@ -60,6 +62,22 @@ export class RecipePage extends BasePage {
 
   async waitForIngredientCount(count: number): Promise<void> {
     await expect(this.ingredients).toHaveCount(count);
+  }
+
+  async expectEditAvailable(): Promise<void> {
+    await expect(this.editButton).toBeVisible();
+  }
+
+  async expectEditUnavailable(): Promise<void> {
+    await expect(this.editButton).toBeHidden();
+  }
+
+  async openEditor(): Promise<void> {
+    await this.editButton.click();
+  }
+
+  async expectDescription(description: string): Promise<void> {
+    await expect(this.description).toHaveText(description, { useInnerText: true });
   }
 
   async expectRecipe(expected: RecipeViewExpected): Promise<void> {

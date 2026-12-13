@@ -22,7 +22,7 @@ export interface RecipePatchRequest {
     fatContent?: string | null;
     sodiumContent?: string | null;
   } | null;
-  settings?: { public?: boolean; showNutrition?: boolean } | null;
+  settings?: { public?: boolean; showNutrition?: boolean; locked?: boolean } | null;
 }
 
 export interface RecipeReplaceRequest extends RecipePatchRequest {

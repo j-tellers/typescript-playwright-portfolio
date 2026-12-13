@@ -12,6 +12,8 @@ export class RecipeEditPage extends BasePage {
   private readonly prepTimeInputMinute: Locator;
   private readonly totalTimeInputMinute: Locator;
   private readonly descriptionInput: Locator;
+  private readonly settingsButton: Locator;
+  private readonly lockedCheckbox: Locator;
   private readonly addIngredientButton: Locator;
   private readonly ingredientRows: Locator;
   private readonly addInstructionButton: Locator;
@@ -36,6 +38,8 @@ export class RecipeEditPage extends BasePage {
     this.prepTimeInputMinute = this.timeInput('Prep Time', 'min');
     this.totalTimeInputMinute = this.timeInput('Total Time', 'min');
     this.descriptionInput = this.page.getByRole('textbox', { name: 'Description' });
+    this.settingsButton = this.page.getByRole('button', { name: 'Settings' });
+    this.lockedCheckbox = this.page.getByRole('checkbox', { name: 'Locked' });
 
     const ingredientsSection = this.page
       .getByRole('heading', { name: 'Ingredients', exact: true })
@@ -155,6 +159,13 @@ export class RecipeEditPage extends BasePage {
 
   async setDescription(description: string): Promise<void> {
     await this.descriptionInput.fill(description);
+  }
+
+  async unlockRecipe(): Promise<void> {
+    await this.settingsButton.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await this.settingsButton.click();
+    await expect(this.lockedCheckbox).toBeChecked();
+    await this.lockedCheckbox.uncheck();
   }
 
   private async addIngredientRow(): Promise<Locator> {
