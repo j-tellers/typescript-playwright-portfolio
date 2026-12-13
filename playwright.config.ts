@@ -11,7 +11,7 @@ export default defineConfig({
   fullyParallel: true,
   globalSetup: require.resolve('./global-setup'),
   globalTeardown: require.resolve('./global-teardown'),
-  reporter: [['list'], ['html', { outputFolder: 'test-reports', open: 'always' }]],
+  reporter: [['list'], ['html', { outputFolder: 'test-reports', open: process.env.CI ? 'never' : 'always' }]],
   projects: [
     { name: 'primary', testIgnore: [uiTests, uiSmokeTest] },
     { name: 'ui-smoke', testMatch: uiSmokeTest, use: { ...uiScreenshots, browserName: 'chromium' } },
