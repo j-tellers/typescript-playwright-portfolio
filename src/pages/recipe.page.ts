@@ -44,6 +44,7 @@ export class RecipePage extends BasePage {
     this.recipeName = this.main.locator('.v-card-title.text-h5.text-wrap.text-center');
     const recipeHeader = this.recipeName.locator('..').locator('..');
     this.description = recipeHeader.locator('div.my-3');
+    // The icon-only button has no accessible name, and its Edit description is not reliably available.
     this.editButton = this.main.locator('.custom-btn-group > div > button[aria-describedby]');
     this.prepTime = recipeHeader.getByText('Prep Time', { exact: true }).locator('..');
     this.cookTime = recipeHeader.getByText('Cook Time', { exact: true }).locator('..');

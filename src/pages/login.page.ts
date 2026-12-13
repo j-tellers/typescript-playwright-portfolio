@@ -1,4 +1,5 @@
-import {type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from '@playwright/test';
+
 import { BasePage } from './base.page';
 import { HomePage } from './home.page';
 
@@ -10,11 +11,11 @@ export class LoginPage extends BasePage {
   constructor(page: Page) {
     super(page);
     this.loginButton = page.getByRole('button', { name: 'Login' });
-    this.usernameInput = page.getByRole('textbox', { name: 'Email or Username' })
+    this.usernameInput = page.getByRole('textbox', { name: 'Email or Username' });
     this.passwordInput = page.getByRole('textbox', { name: 'Password' });
   }
 
-  async isLoginVisible(): Promise<boolean>{
+  async isLoginVisible(): Promise<boolean> {
     return await this.loginButton.isVisible();
   }
 

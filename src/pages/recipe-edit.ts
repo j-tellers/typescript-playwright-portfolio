@@ -23,7 +23,6 @@ export class RecipeEditPage extends BasePage {
   private readonly recipeNameField: Locator;
   private readonly duplicateRecipeMessage: Locator;
   private readonly missingRecipeNameMessage: Locator;
-  private readonly closeNotificationButton: Locator;
   private readonly instructionsForm: Locator;
   private readonly instructionRows: Locator;
 
@@ -73,11 +72,6 @@ export class RecipeEditPage extends BasePage {
     this.missingRecipeNameMessage = this.page.getByRole('status').filter({
       hasText: 'Recipe name is required.',
     });
-    this.closeNotificationButton = this.page
-      .getByRole('status')
-      .filter({ hasText: /Recipe name is required\.|Recipe already exists/ })
-      .locator('..')
-      .getByRole('button', { name: 'Close', exact: true });
   }
 
   private timeInput(
@@ -100,10 +94,6 @@ export class RecipeEditPage extends BasePage {
     await this.recipeNameInput.clear();
   }
 
-  async clickRecipeNameInput(): Promise<void> {
-    await this.recipeNameInput.click();
-  }
-
   async expectRecipeName(name: string): Promise<void> {
     await expect(this.recipeNameInput).toHaveValue(name);
   }
@@ -123,10 +113,6 @@ export class RecipeEditPage extends BasePage {
 
   async expectMissingRecipeNameMessage(): Promise<void> {
     await expect(this.missingRecipeNameMessage).toBeVisible();
-  }
-
-  async closeNotification(): Promise<void> {
-    await this.closeNotificationButton.click();
   }
 
   async setServings(servings: number): Promise<void> {
@@ -190,7 +176,6 @@ export class RecipeEditPage extends BasePage {
     await dropdown.fill(value);
     const option = this.page.getByRole('option', { name: value, exact: true });
     await expect(option).toBeVisible();
-    await dropdown.press('ArrowDown');
     await dropdown.press('Enter');
     await expect(row.getByText(value, { exact: true })).toBeVisible();
   }
