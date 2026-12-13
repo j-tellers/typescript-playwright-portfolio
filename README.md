@@ -25,21 +25,23 @@ Test setup and teardown remove the `playwright-portfolio-mealie-test` Compose pr
 ## Common commands
 
 ```powershell
-# Full suite (one worker)
+# Full suite: smoke, API, then each UI browser
 npm test
 
-# Smoke tests: API and administrator login
+# Run smoke tests (one worker)
 npm run test:smoke
 
-# API tests and API smoke (up to two workers)
-npx playwright test 'tests.api.' 'recipe-api-smoke[.]spec[.]ts' --project=primary --workers=2
+# API tests (up to two workers)
+npx playwright test --project=api --no-deps
 
-# Headed UI tests, including login smoke
-npx playwright test --project='ui-*' --headed --workers=1
+# Headed UI tests across all browsers (one worker total)
+npx playwright test --project='ui-*' --headed --workers=1 --no-deps
 
 # Type-check
 npm run typecheck
 ```
+
+The full suite runs project dependencies in order. Use `--no-deps` to run a selected project without its prerequisites.
 
 ## Reports
 
