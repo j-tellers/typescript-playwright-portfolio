@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { mealieBaseUrl } from './src/config/config';
 
 const uiTests = '**/ui/**/*.spec.ts';
+const uiSmokeTest = '**/smoke/initialize-and-login.spec.ts';
 
 export default defineConfig({
   testDir: './tests',
@@ -11,10 +12,11 @@ export default defineConfig({
   globalTeardown: require.resolve('./global-teardown'),
   reporter: [['list'], ['html', { outputFolder: 'test-reports', open: 'always' }]],
   projects: [
-    { name: 'primary', testIgnore: uiTests },
-    { name: 'chromium', testMatch: uiTests, use: { browserName: 'chromium' } },
-    { name: 'firefox', testMatch: uiTests, use: { browserName: 'firefox' } },
-    { name: 'webkit', testMatch: uiTests, use: { browserName: 'webkit' } },
+    { name: 'primary', testIgnore: [uiTests, uiSmokeTest] },
+    { name: 'ui-smoke', testMatch: uiSmokeTest, use: { browserName: 'chromium' } },
+    { name: 'ui-chromium', testMatch: uiTests, use: { browserName: 'chromium' } },
+    { name: 'ui-firefox', testMatch: uiTests, use: { browserName: 'firefox' } },
+    { name: 'ui-webkit', testMatch: uiTests, use: { browserName: 'webkit' } },
   ],
   use: {
     baseURL: mealieBaseUrl,
