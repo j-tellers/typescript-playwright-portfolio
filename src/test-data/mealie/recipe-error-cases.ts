@@ -26,7 +26,7 @@ export type RecipePostErrorCase = {
 
 export const recipePatchErrorCases: RecipePatchErrorCase[] = [
   {
-    name: 'missing instruction text',
+    name: 'with missing instruction text',
     body: { recipeInstructions: [{}] },
     expectedStatus: 422,
     expectedContentType: 'application/json',
@@ -36,7 +36,7 @@ export const recipePatchErrorCases: RecipePatchErrorCase[] = [
     }],
   },
   {
-    name: 'instructions supplied as a string',
+    name: 'when instructions are supplied as a string',
     body: { recipeInstructions: 'not-an-array' },
     expectedStatus: 422,
     expectedContentType: 'application/json',
@@ -46,7 +46,7 @@ export const recipePatchErrorCases: RecipePatchErrorCase[] = [
     }],
   },
   {
-    name: 'instruction duration supplied as a string',
+    name: 'when instruction duration is supplied as a string',
     body: { recipeInstructions: [{ text: 'Candidate', durationSeconds: '2' }] },
     expectedStatus: 422,
     expectedContentType: 'application/json',
@@ -56,7 +56,7 @@ export const recipePatchErrorCases: RecipePatchErrorCase[] = [
     }],
   },
   {
-    name: 'valid description and missing instruction text',
+    name: 'with a valid description and missing instruction text',
     body: {
       description: 'Must not persist',
       recipeInstructions: [{}],
@@ -69,7 +69,7 @@ export const recipePatchErrorCases: RecipePatchErrorCase[] = [
     }],
   },
   {
-    name: 'null instruction text and excessive duration',
+    name: 'with null instruction text and excessive duration',
     body: { recipeInstructions: [{ text: null, durationSeconds: 2147483648 }] },
     expectedStatus: 422,
     expectedContentType: 'application/json',
@@ -90,7 +90,7 @@ export const recipePatchErrorCases: RecipePatchErrorCase[] = [
 
 export const recipePostErrorCases: RecipePostErrorCase[] = [
   {
-    name: 'missing name',
+    name: 'without a name',
     body: {},
     expectedStatus: 422,
     expectedContentType: 'application/json',
@@ -103,7 +103,7 @@ export const recipePostErrorCases: RecipePostErrorCase[] = [
     },
   },
   {
-    name: 'numeric name',
+    name: 'with a numeric name',
     body: { name: 123 },
     expectedStatus: 422,
     expectedContentType: 'application/json',
@@ -116,7 +116,7 @@ export const recipePostErrorCases: RecipePostErrorCase[] = [
     },
   },
   {
-    name: 'punctuation-only name',
+    name: 'with a punctuation-only name',
     body: { name: '!!!' },
     expectedStatus: 400,
     expectedContentType: 'application/json',

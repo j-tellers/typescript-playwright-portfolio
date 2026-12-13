@@ -67,10 +67,10 @@ const baselineRecipeData: Omit<RecipePatchRequest, 'name'> = {
   ],
 };
 
-// Each PATCH case owns a populated recipe; rejected changes must leave its saved data intact.
+// Each PATCH case starts with a populated recipe; rejected changes must leave its persisted data unchanged.
 test.describe('Recipe PATCH validation errors', () => {
   for (const patchErrorCase of recipePatchErrorCases) {
-    test(`rejects ${patchErrorCase.name}`, async ({ mealieApi }) => {
+    test(`rejects a PATCH ${patchErrorCase.name}`, async ({ mealieApi }) => {
       const { recipeId, initialRecipe } = await createInitialRecipe(
         `TC_recipe_${patchErrorCase.name}`,
         mealieApi,
@@ -94,7 +94,7 @@ test.describe('Recipe PATCH validation errors', () => {
 // Includes both schema validation failures and the observed slug-generation failure for punctuation-only names.
 test.describe('Recipe POST validation errors', () => {
   for (const postErrorCase of recipePostErrorCases) {
-    test(`rejects ${postErrorCase.name}`, async ({ mealieApi }) => {
+    test(`rejects recipe creation ${postErrorCase.name}`, async ({ mealieApi }) => {
       const createResponse = await mealieApi.createRecipeRaw(postErrorCase.body, { throwOnError: false });
       expect(createResponse.status).toBe(postErrorCase.expectedStatus);
       expect(createResponse.headers['content-type']).toContain(postErrorCase.expectedContentType);
@@ -114,7 +114,7 @@ test.describe('Recipe POST validation errors', () => {
   }
 });
 
-test('PUT rejects a replacement without a name', async ({ mealieApi }) => {
+test('rejects a PUT replacement that omits the recipe name', async ({ mealieApi }) => {
   const replacementRecipeData: Omit<RecipeReplaceRequest, 'name'> = {
     description: 'Simple avocado toast with lemon and chili flakes.',
     recipeServings: 2,
@@ -157,10 +157,10 @@ test('PUT rejects a replacement without a name', async ({ mealieApi }) => {
   expect(comparableRecipe(persistedRecipe)).toEqual(comparableRecipe(initialRecipe));
 });
 
-// Each case creates a unique original user, then conflicts only on the field under test.
-test.describe('duplicate user creation errors', () => {
+// Each case creates a unique user; only the tested field conflicts, and the original identity must remain unchanged.
+test.describe('Duplicate user creation errors', () => {
   for (const duplicateUserCase of duplicateUserErrorCases) {
-    test(`rejects ${duplicateUserCase.name}`, async ({ mealieApi }) => {
+    test(`rejects user creation with a ${duplicateUserCase.name}`, async ({ mealieApi }) => {
       const suffix = randomUUID();
       const [existingUser, duplicateUser] = [
         duplicateUserCase.existingUser,

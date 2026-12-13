@@ -62,7 +62,7 @@ test.describe('Recipe API workflows', () => {
     });
   });
 
-  test('replaces recipe data with PUT', async ({ mealieApi }) => {
+  test('replaces the full recipe and resets omitted fields', async ({ mealieApi }) => {
     const replacementRecipeData: Omit<BasicRecipe, 'name' | 'recipeInstructions'> = {
       description: 'A banana oatmeal recipe for the PUT test.',
       recipeYield: 'bowls',
@@ -141,7 +141,7 @@ test.describe('Recipe API workflows', () => {
     expect(newSlugRecipe).toMatchObject({ id: updatedRecipe.id, name: updatedRecipe.name });
   });
 
-  test('revises ingredient and instruction collections order', async ({ mealieApi }) => {
+  test('updates ingredients and instructions in the supplied order', async ({ mealieApi }) => {
     const collectionRecipePatch: Pick<BasicRecipe, 'recipeIngredient' | 'recipeInstructions'> = {
       recipeIngredient: [
         { quantity: 1, note: 'teaspoon of yeast' },

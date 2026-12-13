@@ -20,7 +20,7 @@ const baselineRecipeData = {
   ],
 };
 
-// Each case uses a tracked recipe; accepted and rejected updates are checked against persisted state.
+// Each case patches a tracked recipe and verifies the response and final persisted state.
 test.describe('Recipe instruction duration boundaries', () => {
   for (const boundaryCase of recipeDurationBoundaryCases) {
     test(boundaryCase.name, async ({ mealieApi }) => {

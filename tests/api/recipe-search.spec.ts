@@ -13,7 +13,7 @@ function checkPaginationLinks(
   expectedNextPage: number | null,
   expectedPreviousPage: number | null,
 ) {
-  // Inspect the relative guides without using them as request URLs.
+  // Resolve pagination links only to inspect their page numbers; do not follow them as requests.
   if (expectedNextPage !== null) {
     if (typeof data.next !== 'string') {
       throw new Error('Expected a next-page guide');
@@ -37,7 +37,7 @@ function checkPaginationLinks(
 
 // Checks a uniquely scoped, ordered recipe collection across all three pages,
 // including pagination guides, the complete result set, and exclusion of a control.
-test('API search for recipes', async ({ mealieApi, baseURL }) => {
+test('returns matching recipes across ordered pages and excludes non-matches', async ({ mealieApi, baseURL }) => {
   const returnedRecipes = [];
 
   // Scope the filter to this test's recipes, even when other tests run in parallel.
@@ -64,7 +64,7 @@ test('API search for recipes', async ({ mealieApi, baseURL }) => {
   // Create owned recipes; the fixture tracks them for cleanup even if an assertion fails.
   const createdRecipes = await createRecipes(mealieApi, recipePlans);
 
-  // GET /api/recipes: Verify the first two matches and the first-page guides.
+  // Verify the first page contains the first two matches and points to page two.
   const firstSearchResponse = await mealieApi.getRecipes(firstSearch);
   expect(firstSearchResponse.status).toBe(200);
   expect(firstSearchResponse.headers['content-type']).toContain('application/json');
@@ -86,7 +86,7 @@ test('API search for recipes', async ({ mealieApi, baseURL }) => {
     returnedRecipes.push([result.name, result.id, result.slug]);
   }
 
-  // GET /api/recipes: Verify the middle page and its previous and next guides.
+  // Verify the middle page contains the next two matches and links to pages one and three.
   const secondSearchResponse = await mealieApi.getRecipes(secondSearch);
   expect(secondSearchResponse.status).toBe(200);
   expect(secondSearchResponse.headers['content-type']).toContain('application/json');
@@ -108,7 +108,7 @@ test('API search for recipes', async ({ mealieApi, baseURL }) => {
     returnedRecipes.push([result.name, result.id, result.slug]);
   }
 
-  // GET /api/recipes: Verify the final match and the last-page guides.
+  // Verify the final page contains the last match and has no next page.
   const thirdSearchResponse = await mealieApi.getRecipes(thirdSearch);
   expect(thirdSearchResponse.status).toBe(200);
   expect(thirdSearchResponse.headers['content-type']).toContain('application/json');
