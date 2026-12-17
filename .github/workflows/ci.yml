@@ -47,14 +47,49 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
 
-      - name: Run Playwright suite
-        id: tests
+      - name: Run API tests
+        id: api
         env:
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.temp }}/api-blob/report.zip
+        run: npm run test:api -- --reporter=list,blob
+
+      - name: Run UI tests
+        id: ui
+        if: ${{ !cancelled() && (steps.api.outcome == 'success' || steps.api.outcome == 'failure') }}
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.temp }}/ui-blob/report.zip
+        run: npm run test:ui -- --reporter=list,blob
+
+      - name: Merge Playwright reports
+        id: merge
+        if: ${{ !cancelled() && (steps.ui.outcome == 'success' || steps.ui.outcome == 'failure') }}
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: test-reports
+          PLAYWRIGHT_HTML_OPEN: never
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-results.json
-        run: npm test -- --add-reporter=json
+        run: |
+          mkdir -p "$RUNNER_TEMP/merged-blobs"
+          missing=0
+          found=0
+          for suite in api ui; do
+            if [ -f "$RUNNER_TEMP/$suite-blob/report.zip" ]; then
+              cp "$RUNNER_TEMP/$suite-blob/report.zip" "$RUNNER_TEMP/merged-blobs/$suite.zip"
+              found=$((found + 1))
+            else
+              echo "::error::The $suite Playwright report is missing."
+              missing=1
+            fi
+          done
+          if [ "$found" -eq 0 ]; then
+            exit 1
+          fi
+          npx playwright merge-reports --reporter=html,json "$RUNNER_TEMP/merged-blobs"
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
 
       - name: Upload Playwright report
-        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.merge.outcome == 'success' || steps.merge.outcome == 'failure') }}
         id: report
         uses: actions/upload-artifact@v7
         with:
@@ -67,14 +102,18 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
-          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          API_OUTCOME: ${{ steps.api.outcome }}
+          UI_OUTCOME: ${{ steps.ui.outcome }}
+          MERGE_OUTCOME: ${{ steps.merge.outcome }}
           REPORT_URL: ${{ steps.report.outputs.artifact-url }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-results.json
         run: |
           {
             echo "## CI results"
             echo "- Type-check: ${TYPECHECK_OUTCOME:-not run}"
-            echo "- Playwright suite: ${TEST_OUTCOME:-not run}"
+            echo "- API tests: ${API_OUTCOME:-not run}"
+            echo "- UI tests: ${UI_OUTCOME:-not run}"
+            echo "- Report merge: ${MERGE_OUTCOME:-not run}"
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [ -f "$PLAYWRIGHT_JSON_OUTPUT_NAME" ]; then
@@ -125,10 +164,10 @@ jobs:
             console.log('::error title=Playwright run::Errors occurred outside individual tests. See the test logs for details.');
           }
           NODE
-          elif [ -n "$TEST_OUTCOME" ] && [ "$TEST_OUTCOME" != "skipped" ]; then
+          elif [ -n "$MERGE_OUTCOME" ] && [ "$MERGE_OUTCOME" != "skipped" ]; then
             echo "- Playwright results are unavailable." >> "$GITHUB_STEP_SUMMARY"
-            if [ "$TEST_OUTCOME" = "success" ]; then
-              echo "Playwright completed without producing its JSON results." >&2
+            if [ "$MERGE_OUTCOME" = "success" ]; then
+              echo "Playwright report merging completed without producing JSON results." >&2
               exit 1
             fi
           fi

@@ -18,34 +18,34 @@ npm ci
 npx playwright install
 ```
 
-Tests automatically start the pinned Mealie v3.31.0 container, wait for it to be ready at `http://localhost:9925`, and stop it afterward. The application is bound to localhost.
+Tests check for the latest Mealie version, download and use it if available, wait for it to be ready at `http://localhost:9925`, and stop it afterward. The application is bound to localhost.
 
 Test setup and teardown remove the `playwright-portfolio-mealie-test` Compose project's volume and all data in it. Run test commands one at a time; concurrent runs share the same Mealie instance.
 
 ## Common commands
 
 ```powershell
-# Full suite: smoke, API, then each UI browser
-npm test
+# API smoke and API tests (up to two workers)
+npm run test:api
 
-# Run smoke tests (one worker)
+# UI smoke and UI tests across all browsers (one worker total)
+npm run test:ui
+
+# Run smoke tests
 npm run test:smoke
 
-# API tests (up to two workers)
-npx playwright test --project=api --no-deps
-
 # Headed UI tests across all browsers (one worker total)
-npx playwright test --project='ui-*' --headed --workers=1 --no-deps
+npm run test:ui -- --headed
 
 # Type-check
 npm run typecheck
 ```
 
-The full suite runs project dependencies in order. Use `--no-deps` to run a selected project without its prerequisites.
+Run the API and UI commands separately. Each starts and resets the test environment independently.
 
 ## Reports
 
-The HTML report is written to `test-reports` after passing or failing runs. It opens automatically locally, but not when `CI` is set. To open it manually:
+The HTML report is written to `test-reports` after passing or failing runs. Locally, each command replaces the previous report. It opens automatically locally, but not when `CI` is set. To open it manually:
 
 ```powershell
 npx playwright show-report test-reports
@@ -53,4 +53,4 @@ npx playwright show-report test-reports
 
 ## GitHub Actions
 
-The **Playwright Test Suite** workflow runs the tests and type-checks the project. View results under the repository's **Actions** tab; the full HTML report is available to download from the workflow run.
+The **Playwright Test Suite** workflow runs both suites and type-checks the project. It continues to the UI suite if the API suite fails, then merges their reports. View results under the repository's **Actions** tab; the combined HTML report is available to download from the workflow run.

@@ -25,10 +25,58 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-& docker compose -p $mealieComposeProject -f $composeFile up -d mealie
+$latestImage = 'ghcr.io/mealie-recipes/mealie:latest'
+Write-Host 'Checking for the latest Mealie image.'
+& docker pull $latestImage
+if ($LASTEXITCODE -eq 0) {
+    $env:MEALIE_IMAGE = $latestImage
+}
+else {
+    Write-Warning 'Could not pull the latest Mealie image. Checking for a local image.'
+    $localImages = @(& docker image ls 'ghcr.io/mealie-recipes/mealie' --format '{{.Repository}}:{{.Tag}}')
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error 'Could not list local Mealie images. Check the Docker error above.'
+        exit 1
+    }
+
+    $localImage = $localImages | Where-Object {
+        $_ -match '^ghcr\.io/mealie-recipes/mealie:(latest|v[0-9]+\.[0-9]+\.[0-9]+)$'
+    } | Select-Object -First 1
+    if (-not $localImage) {
+        Write-Error 'No local stable Mealie image is available. Restore registry access and try again.'
+        exit 1
+    }
+    $env:MEALIE_IMAGE = $localImage
+    Write-Warning "Using local Mealie image $localImage; it may not be the latest release."
+}
+
+& docker compose -p $mealieComposeProject -f $composeFile up -d --pull never mealie
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Mealie could not start. Check the Docker error above, Docker Compose availability, and whether port $env:MEALIE_HOST_PORT is in use."
     exit 1
+}
+
+$containerId = & docker compose -p $mealieComposeProject -f $composeFile ps -q mealie
+if ($LASTEXITCODE -ne 0 -or -not $containerId) {
+    Write-Error 'Could not identify the running Mealie container.'
+    exit 1
+}
+$imageId = & docker inspect --format '{{.Image}}' $containerId
+if ($LASTEXITCODE -ne 0 -or -not $imageId) {
+    Write-Error 'Could not identify the Mealie image used by the container.'
+    exit 1
+}
+$imageLabels = & docker image inspect --format '{{json .Config.Labels}}' $imageId
+if ($LASTEXITCODE -ne 0 -or -not $imageLabels) {
+    Write-Error 'Could not inspect the Mealie image version.'
+    exit 1
+}
+$imageVersion = ($imageLabels | ConvertFrom-Json).'org.opencontainers.image.version'
+if (-not $imageVersion) {
+    Write-Warning "Mealie image version is unavailable; image ID: $imageId"
+}
+else {
+    Write-Host "Mealie version: $imageVersion (image ID: $imageId)"
 }
 
 $publishedPort = @(& docker compose -p $mealieComposeProject -f $composeFile port mealie 9000)

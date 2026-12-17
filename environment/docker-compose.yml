@@ -1,6 +1,6 @@
 services:
   mealie:
-    image: ghcr.io/mealie-recipes/mealie:v3.31.0
+    image: "${MEALIE_IMAGE:-ghcr.io/mealie-recipes/mealie:latest}"
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MEALIE_HOST_PORT:?Use the environment scripts to supply the Mealie configuration}:9000"

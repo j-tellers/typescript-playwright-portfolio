@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 import { mealieBaseUrl } from './src/config/config';
 
 const apiTests = '**/api/**/*.spec.ts';
-const smokeTests = '**/smoke/**/*.spec.ts';
+const apiSmokeTests = '**/smoke/recipe-api-smoke.spec.ts';
+const uiSmokeTests = '**/smoke/administrator-login-smoke.spec.ts';
 const uiTests = '**/ui/**/*.spec.ts';
 const uiScreenshots = { screenshot: 'only-on-failure' as const };
 
@@ -15,37 +16,27 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: 'test-reports', open: process.env.CI ? 'never' : 'always' }]],
   projects: [
     {
-      name: 'smoke',
-      testMatch: smokeTests,
-      use: uiScreenshots,
-      workers: 1,
-    },
-    {
       name: 'api',
-      testMatch: apiTests,
+      testMatch: [apiTests, apiSmokeTests],
       workers: 2,
-      dependencies: ['smoke'],
     },
     {
       name: 'ui-chromium',
-      testMatch: uiTests,
+      testMatch: [uiTests, uiSmokeTests],
       use: { ...uiScreenshots, browserName: 'chromium' },
       workers: 1,
-      dependencies: ['api'],
     },
     {
       name: 'ui-firefox',
       testMatch: uiTests,
       use: { ...uiScreenshots, browserName: 'firefox' },
       workers: 1,
-      dependencies: ['ui-chromium'],
     },
     {
       name: 'ui-webkit',
       testMatch: uiTests,
       use: { ...uiScreenshots, browserName: 'webkit' },
       workers: 1,
-      dependencies: ['ui-firefox'],
     },
   ],
   use: {
