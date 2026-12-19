@@ -234,14 +234,17 @@ jobs:
           const summary = [
             '',
             '### Playwright results',
-            `- Failed (unexpected): ${counts.failedUnexpected}`,
-            `- Passed (unexpected): ${counts.passedUnexpected}`,
-            `- Failed (expected): ${counts.failedExpected}`,
-            `- Passed (expected): ${counts.passedExpected}`,
+            `- ✅ Passed (expected): ${counts.passedExpected}`,
+            `- ❌ Failed (unexpected): ${counts.failedUnexpected}`,
+            `- ❌ Passed (unexpected): ${counts.passedUnexpected}`,
           ];
-          if (counts.timedOut > 0) summary.push(`- Timed out: ${counts.timedOut}`);
-          if (counts.interrupted > 0) summary.push(`- Interrupted: ${counts.interrupted}`);
-          summary.push(`- Skipped: ${counts.skipped}`, '');
+          if (counts.timedOut > 0) summary.push(`- ❌ Timed out: ${counts.timedOut}`);
+          if (counts.interrupted > 0) summary.push(`- ⚠️ Interrupted: ${counts.interrupted}`);
+          summary.push(
+            `- 🟠 Failed (expected): ${counts.failedExpected}`,
+            `- ⚠️ Skipped: ${counts.skipped}`,
+            '',
+          );
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n'));
 
           if (report.errors.length > 0) {
