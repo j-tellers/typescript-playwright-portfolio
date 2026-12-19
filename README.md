@@ -25,13 +25,13 @@ Test setup and teardown remove the `playwright-portfolio-mealie-test` Compose pr
 ## Common commands
 
 ```powershell
-# API smoke and API tests (up to two workers)
+# API smoke and API tests (two workers)
 npm run test:api
 
 # UI smoke and UI tests across all browsers (one worker total)
 npm run test:ui
 
-# Run smoke tests
+# Run smoke tests (one worker)
 npm run test:smoke
 
 # Headed UI tests across all browsers (one worker total)
@@ -41,7 +41,7 @@ npm run test:ui -- --headed
 npm run typecheck
 ```
 
-Run the API and UI commands separately. Each starts and resets the test environment independently.
+Run smoke, API, and UI commands separately. They share the disposable Mealie Compose volume and suite-level setup/teardown, so concurrent runs can interfere with each other.
 
 ## Reports
 
