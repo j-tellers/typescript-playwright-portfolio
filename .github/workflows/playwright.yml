@@ -1,0 +1,222 @@
+name: Playwright Test Suite
+
+on:
+  workflow_call:
+    inputs:
+      mealie_image:
+        type: string
+        required: false
+        default: ''
+
+jobs:
+  test:
+    name: Type-check and Playwright
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MEALIE_IMAGE: ${{ inputs.mealie_image }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Check runner requirements
+        run: |
+          docker info
+          docker compose version
+          pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+
+          # The existing setup invokes powershell.exe; Ubuntu provides pwsh.
+          mkdir -p "$RUNNER_TEMP/powershell-compat"
+          ln -s "$(command -v pwsh)" "$RUNNER_TEMP/powershell-compat/powershell.exe"
+          echo "$RUNNER_TEMP/powershell-compat" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        id: typecheck
+        run: npm run typecheck
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run API tests
+        id: api
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.temp }}/api-blob/report.zip
+        run: npm run test:api -- --reporter=list,blob
+
+      - name: Run UI tests
+        id: ui
+        if: ${{ !cancelled() && (steps.api.outcome == 'success' || steps.api.outcome == 'failure') }}
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.temp }}/ui-blob/report.zip
+        run: npm run test:ui -- --reporter=list,blob
+
+      - name: Merge Playwright reports
+        id: merge
+        if: ${{ !cancelled() && (steps.ui.outcome == 'success' || steps.ui.outcome == 'failure') }}
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: test-reports
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-results.json
+        run: |
+          mkdir -p "$RUNNER_TEMP/merged-blobs"
+          missing=0
+          found=0
+          for suite in api ui; do
+            if [ -f "$RUNNER_TEMP/$suite-blob/report.zip" ]; then
+              cp "$RUNNER_TEMP/$suite-blob/report.zip" "$RUNNER_TEMP/merged-blobs/$suite.zip"
+              found=$((found + 1))
+            else
+              echo "::error::The $suite Playwright report is missing."
+              missing=1
+            fi
+          done
+          if [ "$found" -eq 0 ]; then
+            exit 1
+          fi
+          npx playwright merge-reports --reporter=html,json "$RUNNER_TEMP/merged-blobs"
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() && (steps.merge.outcome == 'success' || steps.merge.outcome == 'failure') }}
+        id: report
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: test-reports/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Summarize checks
+        if: ${{ !cancelled() }}
+        env:
+          TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
+          API_OUTCOME: ${{ steps.api.outcome }}
+          UI_OUTCOME: ${{ steps.ui.outcome }}
+          MERGE_OUTCOME: ${{ steps.merge.outcome }}
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-results.json
+        run: |
+          {
+            echo "## CI results"
+            echo "- Type-check: ${TYPECHECK_OUTCOME:-not run}"
+            echo "- API tests: ${API_OUTCOME:-not run}"
+            echo "- UI tests: ${UI_OUTCOME:-not run}"
+            echo "- Report merge: ${MERGE_OUTCOME:-not run}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f "$PLAYWRIGHT_JSON_OUTPUT_NAME" ]; then
+            node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, 'utf8'));
+          const { expected, unexpected, flaky, skipped } = report.stats;
+          if (![expected, unexpected, flaky, skipped].every(Number.isInteger)) {
+            throw new Error('Playwright report does not contain valid test counts.');
+          }
+          if (flaky !== 0) {
+            throw new Error('Playwright reported flaky tests; the summary assumes retries are disabled.');
+          }
+
+          const escapeMessage = (value) => String(value)
+            .replaceAll('%', '%25')
+            .replaceAll('\r', '%0D')
+            .replaceAll('\n', '%0A');
+          const escapeProperty = (value) => escapeMessage(value)
+            .replaceAll(':', '%3A')
+            .replaceAll(',', '%2C');
+
+          const outcomes = { expected: 0, unexpected: 0, skipped: 0 };
+          const counts = {
+            failedUnexpected: 0,
+            passedUnexpected: 0,
+            failedExpected: 0,
+            passedExpected: 0,
+            skipped: 0,
+            timedOut: 0,
+            interrupted: 0,
+          };
+
+          function summarizeSuite(suite) {
+            for (const spec of suite.specs) {
+              for (const test of spec.tests) {
+                if (!Object.hasOwn(outcomes, test.status) || !Array.isArray(test.results)) {
+                  throw new Error(`Unexpected Playwright result for ${spec.title}.`);
+                }
+                outcomes[test.status]++;
+                const result = test.results[test.results.length - 1];
+                const actual = result?.status;
+
+                if (actual === 'interrupted') {
+                  counts.interrupted++;
+                } else if (actual === 'timedOut' && test.status === 'unexpected') {
+                  counts.timedOut++;
+                } else if (test.status === 'skipped' && (actual === 'skipped' || actual === undefined)) {
+                  counts.skipped++;
+                } else if (test.status === 'expected' && actual === 'passed' && test.expectedStatus === 'passed') {
+                  counts.passedExpected++;
+                } else if (test.status === 'expected' && actual === 'failed' && test.expectedStatus === 'failed') {
+                  counts.failedExpected++;
+                } else if (test.status === 'unexpected' && actual === 'failed' && test.expectedStatus === 'passed') {
+                  counts.failedUnexpected++;
+                } else if (test.status === 'unexpected' && actual === 'passed' && test.expectedStatus === 'failed') {
+                  counts.passedUnexpected++;
+                } else {
+                  throw new Error(`Cannot classify Playwright result for ${spec.title}.`);
+                }
+
+                if (test.status === 'unexpected') {
+                  const message = escapeMessage(
+                    `[${test.projectName}] ${spec.title}. See the test logs or HTML report for details.`
+                  );
+                  console.log(`::error file=${escapeProperty(spec.file)},line=${spec.line},title=Playwright test::${message}`);
+                }
+              }
+            }
+            for (const child of suite.suites ?? []) summarizeSuite(child);
+          }
+          for (const suite of report.suites) summarizeSuite(suite);
+          if (outcomes.expected !== expected || outcomes.unexpected !== unexpected || outcomes.skipped !== skipped) {
+            throw new Error('Playwright report test counts do not match its test results.');
+          }
+
+          const summary = [
+            '',
+            '### Playwright results',
+            `- Failed (unexpected): ${counts.failedUnexpected}`,
+            `- Passed (unexpected): ${counts.passedUnexpected}`,
+            `- Failed (expected): ${counts.failedExpected}`,
+            `- Passed (expected): ${counts.passedExpected}`,
+          ];
+          if (counts.timedOut > 0) summary.push(`- Timed out: ${counts.timedOut}`);
+          if (counts.interrupted > 0) summary.push(`- Interrupted: ${counts.interrupted}`);
+          summary.push(`- Skipped: ${counts.skipped}`, '');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n'));
+
+          if (report.errors.length > 0) {
+            console.log('::error title=Playwright run::Errors occurred outside individual tests. See the test logs for details.');
+          }
+          NODE
+          elif [ -n "$MERGE_OUTCOME" ] && [ "$MERGE_OUTCOME" != "skipped" ]; then
+            echo "- Playwright results are unavailable." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$MERGE_OUTCOME" = "success" ]; then
+              echo "Playwright report merging completed without producing JSON results." >&2
+              exit 1
+            fi
+          fi
+
+          if [ -n "$REPORT_URL" ]; then
+            echo "[Download the HTML report]($REPORT_URL)" >> "$GITHUB_STEP_SUMMARY"
+          fi

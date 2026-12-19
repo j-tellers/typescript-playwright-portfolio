@@ -9,4 +9,6 @@ playwright/.auth/
 !/.github/workflows/
 /.github/workflows/*
 !/.github/workflows/ci.yml
+!/.github/workflows/playwright.yml
+!/.github/workflows/nightly.yml
 test-reports/

@@ -1,0 +1,15 @@
+name: Mealie Nightly Test Suite
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/playwright.yml
+    with:
+      mealie_image: ghcr.io/mealie-recipes/mealie:nightly

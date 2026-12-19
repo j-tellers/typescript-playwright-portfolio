@@ -25,29 +25,39 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-$latestImage = 'ghcr.io/mealie-recipes/mealie:latest'
-Write-Host 'Checking for the latest Mealie image.'
-& docker pull $latestImage
-if ($LASTEXITCODE -eq 0) {
-    $env:MEALIE_IMAGE = $latestImage
+if ($env:MEALIE_IMAGE) {
+    Write-Host "Pulling selected Mealie image $env:MEALIE_IMAGE."
+    & docker pull $env:MEALIE_IMAGE
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Could not pull selected Mealie image $env:MEALIE_IMAGE."
+        exit 1
+    }
 }
 else {
-    Write-Warning 'Could not pull the latest Mealie image. Checking for a local image.'
-    $localImages = @(& docker image ls 'ghcr.io/mealie-recipes/mealie' --format '{{.Repository}}:{{.Tag}}')
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error 'Could not list local Mealie images. Check the Docker error above.'
-        exit 1
+    $latestImage = 'ghcr.io/mealie-recipes/mealie:latest'
+    Write-Host 'Checking for the latest Mealie image.'
+    & docker pull $latestImage
+    if ($LASTEXITCODE -eq 0) {
+        $env:MEALIE_IMAGE = $latestImage
     }
+    else {
+        Write-Warning 'Could not pull the latest Mealie image. Checking for a local image.'
+        $localImages = @(& docker image ls 'ghcr.io/mealie-recipes/mealie' --format '{{.Repository}}:{{.Tag}}')
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error 'Could not list local Mealie images. Check the Docker error above.'
+            exit 1
+        }
 
-    $localImage = $localImages | Where-Object {
-        $_ -match '^ghcr\.io/mealie-recipes/mealie:(latest|v[0-9]+\.[0-9]+\.[0-9]+)$'
-    } | Select-Object -First 1
-    if (-not $localImage) {
-        Write-Error 'No local stable Mealie image is available. Restore registry access and try again.'
-        exit 1
+        $localImage = $localImages | Where-Object {
+            $_ -match '^ghcr\.io/mealie-recipes/mealie:(latest|v[0-9]+\.[0-9]+\.[0-9]+)$'
+        } | Select-Object -First 1
+        if (-not $localImage) {
+            Write-Error 'No local stable Mealie image is available. Restore registry access and try again.'
+            exit 1
+        }
+        $env:MEALIE_IMAGE = $localImage
+        Write-Warning "Using local Mealie image $localImage; it may not be the latest release."
     }
-    $env:MEALIE_IMAGE = $localImage
-    Write-Warning "Using local Mealie image $localImage; it may not be the latest release."
 }
 
 & docker compose -p $mealieComposeProject -f $composeFile up -d --pull never mealie
