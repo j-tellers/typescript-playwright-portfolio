@@ -16,6 +16,18 @@ export interface HttpResult<T> {
   body: T | string;
 }
 
+function safeErrorCause(error: unknown): Error {
+  if (!(error instanceof Error)) {
+    return new Error('Original error was not an Error object');
+  }
+
+  const type = /^[A-Za-z][A-Za-z0-9]*Error$/.test(error.name) ? error.name : 'Error';
+  const code = 'code' in error && typeof error.code === 'string' && /^E[A-Z][A-Z0-9_]{0,30}$/.test(error.code)
+    ? ` (${error.code})`
+    : '';
+  return new Error(`Original error type: ${type}${code}`);
+}
+
 export class HttpError extends Error {
   constructor(
     public readonly status: number,
@@ -34,6 +46,7 @@ export class HttpRequestError extends Error {
     public readonly reason: 'invalid-url' | 'timeout' | 'network' | 'response',
     public readonly status?: number,
     timeoutMs?: number,
+    cause?: unknown,
   ) {
     const detail =
       reason === 'invalid-url'
@@ -43,7 +56,10 @@ export class HttpRequestError extends Error {
           : reason === 'network'
             ? 'failed to complete the request'
             : 'failed to read the response';
-    super(`${method} ${endpoint} ${detail}${status === undefined ? '' : ` (HTTP ${status})`}`);
+    super(
+      `${method} ${endpoint} ${detail}${status === undefined ? '' : ` (HTTP ${status})`}`,
+      cause === undefined ? undefined : { cause: safeErrorCause(cause) },
+    );
     this.name = 'HttpRequestError';
   }
 }
@@ -53,8 +69,12 @@ export class HttpResponseParseError extends Error {
     public readonly status: number,
     public readonly method: HttpMethod,
     public readonly endpoint: string,
+    cause?: unknown,
   ) {
-    super(`${method} ${endpoint} returned invalid JSON (HTTP ${status})`);
+    super(
+      `${method} ${endpoint} returned invalid JSON (HTTP ${status})`,
+      cause === undefined ? undefined : { cause: safeErrorCause(cause) },
+    );
     this.name = 'HttpResponseParseError';
   }
 }
@@ -75,8 +95,8 @@ export class HttpClient {
     let url: URL;
     try {
       url = new URL(path, this.baseUrl);
-    } catch {
-      throw new HttpRequestError(method, '[invalid URL]', 'invalid-url');
+    } catch (error) {
+      throw new HttpRequestError(method, '[invalid URL]', 'invalid-url', undefined, undefined, error);
     }
     const endpoint = url.pathname;
     for (const [k, v] of Object.entries(opts.params ?? {})) {
@@ -115,14 +135,15 @@ export class HttpClient {
         error instanceof errors.TimeoutError ? 'timeout' : 'network',
         undefined,
         this.defaultTimeoutMs,
+        error,
       );
     }
 
     let raw: string;
     try {
       raw = await res.text();
-    } catch {
-      throw new HttpRequestError(method, endpoint, 'response', res.status());
+    } catch (error) {
+      throw new HttpRequestError(method, endpoint, 'response', res.status(), undefined, error);
     }
     if (!res.ok() && (opts.throwOnError ?? true)) {
       throw new HttpError(res.status(), method, endpoint);
@@ -134,9 +155,9 @@ export class HttpClient {
     if (isJson && raw.length > 0) {
       try {
         parsed = JSON.parse(raw);
-      } catch {
+      } catch (error) {
         if (res.ok()) {
-          throw new HttpResponseParseError(res.status(), method, endpoint);
+          throw new HttpResponseParseError(res.status(), method, endpoint, error);
         }
       }
     }
