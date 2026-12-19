@@ -90,6 +90,10 @@ jobs:
             exit 1
           fi
 
+          if [ -f "test-results/mealie-run.json" ]; then
+            cp "test-results/mealie-run.json" "test-reports/mealie-run.json"
+          fi
+
       - name: Upload Playwright report
         if: ${{ !cancelled() && (steps.merge.outcome == 'success' || steps.merge.outcome == 'failure') }}
         id: report
@@ -100,6 +104,16 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Upload Mealie run details
+        if: ${{ !cancelled() }}
+        id: mealie-details
+        uses: actions/upload-artifact@v7
+        with:
+          name: mealie-run-details
+          path: test-results/mealie-run.json
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Summarize checks
         if: ${{ !cancelled() }}
         env:
@@ -109,6 +123,7 @@ jobs:
           MERGE_OUTCOME: ${{ steps.merge.outcome }}
           REPORT_URL: ${{ steps.report.outputs.artifact-url }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-results.json
+          MEALIE_RUN_DETAILS: test-results/mealie-run.json
         run: |
           {
             echo "## CI results"
@@ -117,6 +132,30 @@ jobs:
             echo "- UI tests: ${UI_OUTCOME:-not run}"
             echo "- Report merge: ${MERGE_OUTCOME:-not run}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f "$MEALIE_RUN_DETAILS" ]; then
+            node <<'NODE'
+          const fs = require('node:fs');
+          const details = JSON.parse(fs.readFileSync(process.env.MEALIE_RUN_DETAILS, 'utf8'));
+          const fields = [
+            ['Selected image', details.selectedImage],
+            ['Fallback used', details.fallbackUsed],
+            ['Image ID', details.imageId],
+            ['Registry digest', details.registryDigest],
+            ['Mealie version', details.mealieVersion],
+            ['Startup status', details.startupStatus],
+          ];
+          const summary = ['', '### Mealie run details'];
+          for (const [label, value] of fields) {
+            summary.push(`- ${label}: ${value ?? 'unavailable'}`);
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n'));
+          NODE
+          else
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Mealie run details" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Image details unavailable." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
           if [ -f "$PLAYWRIGHT_JSON_OUTPUT_NAME" ]; then
             node <<'NODE'
