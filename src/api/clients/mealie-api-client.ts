@@ -8,6 +8,7 @@ import type {
   RecipeListParams,
 } from '../schemas/recipes';
 import type { FoodCreateRequest, FoodListParams } from '../schemas/foods';
+import type { ShoppingListAddRecipeRequest } from '../schemas/shopping-lists';
 import type {
   AuthTokenRequest,
   InvitationCreateRequest,
@@ -95,12 +96,36 @@ export class MealieHttpClient extends HttpClient {
     return this.delete<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
   }
 
-  createUnit(body: { name: string }, options?: AuthRequestOptions) {
+  getFood(id: string, options?: AuthRequestOptions) {
+    return this.get<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
+  }
+
+  createUnit(body: { name: string; standardQuantity?: number | null; standardUnit?: string | null }, options?: AuthRequestOptions) {
     return this.post<unknown>('/api/units', body, options);
+  }
+
+  getUnit(id: string, options?: AuthRequestOptions) {
+    return this.get<unknown>(`/api/units/${encodeURIComponent(id)}`, options);
   }
 
   deleteUnit(id: string, options?: AuthRequestOptions) {
     return this.delete<unknown>(`/api/units/${encodeURIComponent(id)}`, options);
+  }
+
+  createShoppingList(body: { name: string }, options?: AuthRequestOptions) {
+    return this.post<unknown>('/api/households/shopping/lists', body, options);
+  }
+
+  getShoppingList(id: string, options?: AuthRequestOptions) {
+    return this.get<unknown>(`/api/households/shopping/lists/${encodeURIComponent(id)}`, options);
+  }
+
+  addRecipesToShoppingList(id: string, body: ShoppingListAddRecipeRequest[], options?: AuthRequestOptions) {
+    return this.post<unknown>(`/api/households/shopping/lists/${encodeURIComponent(id)}/recipe`, body, options);
+  }
+
+  deleteShoppingList(id: string, options?: AuthRequestOptions) {
+    return this.delete<unknown>(`/api/households/shopping/lists/${encodeURIComponent(id)}`, options);
   }
 
   getCurrentUser(options?: AuthRequestOptions) {

@@ -8,7 +8,26 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
   private readonly userIds = new Set<string>();
   private readonly foodIds = new Set<string>();
   private readonly unitIds = new Set<string>();
+  private readonly shoppingListIds = new Set<string>();
   private readonly createdRecipeIds = new Map<string, string>();
+
+  override async createShoppingList(...args: Parameters<MealieHttpClient['createShoppingList']>) {
+    const response = await super.createShoppingList(...args);
+    if (response.status < 200 || response.status >= 300) {
+      return response;
+    }
+
+    const list = response.body;
+    if (
+      typeof list !== 'object' || list === null ||
+      !('id' in list) || typeof list.id !== 'string' ||
+      !uuidV4Pattern.test(list.id)
+    ) {
+      throw new Error('Created shopping list did not return a valid ID; the list could not be tracked.');
+    }
+    this.shoppingListIds.add(list.id);
+    return response;
+  }
 
   override async createFood(...args: Parameters<MealieHttpClient['createFood']>) {
     const response = await super.createFood(...args);
@@ -106,15 +125,50 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     return id;
   }
 
+  private async deleteAndVerify(
+    deleteResource: () => Promise<HttpResult<unknown>>,
+    readResource: () => Promise<HttpResult<unknown>>,
+  ): Promise<void> {
+    try {
+      await deleteResource();
+    } catch (error) {
+      if (!(error instanceof HttpError && error.status === 404)) {
+        throw error;
+      }
+    }
+    const response = await readResource();
+    if (response.status !== 404) {
+      throw new Error(`Expected HTTP 404 after deletion, received ${response.status}.`);
+    }
+  }
+
+  async cleanupShoppingLists(): Promise<void> {
+    const failures: string[] = [];
+    for (const id of this.shoppingListIds) {
+      try {
+        await this.deleteAndVerify(
+          () => super.deleteShoppingList(id),
+          () => super.getShoppingList(id, { throwOnError: false }),
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${id}: ${message}`);
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(`Failed to clean up shopping lists:\n${failures.join('\n')}`);
+    }
+  }
+
   async cleanupRecipes(): Promise<void> {
     const failures: string[] = [];
     for (const id of this.recipeIds) {
       try {
-        await super.deleteRecipe(id);
+        await this.deleteAndVerify(
+          () => super.deleteRecipe(id),
+          () => super.getRecipe(id, { throwOnError: false }),
+        );
       } catch (error) {
-        if (error instanceof HttpError && error.status === 404) {
-          continue;
-        }
         const message = error instanceof Error ? error.message : String(error);
         failures.push(`${id}: ${message}`);
       }
@@ -146,11 +200,11 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     const failures: string[] = [];
     for (const id of this.foodIds) {
       try {
-        await super.deleteFood(id);
+        await this.deleteAndVerify(
+          () => super.deleteFood(id),
+          () => super.getFood(id, { throwOnError: false }),
+        );
       } catch (error) {
-        if (error instanceof HttpError && error.status === 404) {
-          continue;
-        }
         const message = error instanceof Error ? error.message : String(error);
         failures.push(`${id}: ${message}`);
       }
@@ -164,11 +218,11 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     const failures: string[] = [];
     for (const id of this.unitIds) {
       try {
-        await super.deleteUnit(id);
+        await this.deleteAndVerify(
+          () => super.deleteUnit(id),
+          () => super.getUnit(id, { throwOnError: false }),
+        );
       } catch (error) {
-        if (error instanceof HttpError && error.status === 404) {
-          continue;
-        }
         const message = error instanceof Error ? error.message : String(error);
         failures.push(`${id}: ${message}`);
       }

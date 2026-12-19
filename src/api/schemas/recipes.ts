@@ -14,7 +14,7 @@ export interface RecipePatchRequest {
   prepTimeSeconds?: number | null;
   performTimeSeconds?: number | null;
   totalTimeSeconds?: number | null;
-  recipeIngredient?: { quantity?: number | null; note?: string | null }[];
+  recipeIngredient?: RecipeIngredient[];
   recipeInstructions?: { text: string }[];
   nutrition?: {
     calories?: string | null;
@@ -86,7 +86,7 @@ const unitCreate = z.object({
   standardUnit: z.string().nullable().optional(),
 }).passthrough();
 
-const unit = z.object({
+export const unitResponseSchema = z.object({
   id: uuid4,
   name: z.string(),
   pluralName: z.string().nullable(),
@@ -171,7 +171,7 @@ const comment = z.object({
 
 const ingredientFields = z.object({
   quantity: z.number().nullable().optional(),
-  unit: z.union([unit, unitCreate]).nullable().optional(),
+  unit: z.union([unitResponseSchema, unitCreate]).nullable().optional(),
   food: z.union([foodResponseSchema, foodCreateSchema]).nullable().optional(),
   note: z.string().nullable().optional(),
   display: z.string().optional(),
@@ -217,7 +217,7 @@ const draftFields = z.object({
   comments: z.array(comment).optional(),
 }).passthrough();
 
-type RecipeIngredient = z.infer<typeof ingredientFields> & {
+export type RecipeIngredient = z.infer<typeof ingredientFields> & {
   referencedRecipe?: RecipeDraft | null;
 };
 type RecipeDraft = z.infer<typeof draftFields> & {

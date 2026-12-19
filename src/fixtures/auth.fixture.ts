@@ -99,6 +99,7 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
     } finally {
       const failures: unknown[] = [];
       for (const cleanup of [
+        () => client.cleanupShoppingLists(),
         () => client.cleanupRecipes(),
         () => client.cleanupFoods(),
         () => client.cleanupUnits(),
