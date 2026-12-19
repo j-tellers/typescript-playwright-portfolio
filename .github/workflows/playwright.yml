@@ -1,4 +1,4 @@
-name: Playwright Test Suite
+name: Shared Test Steps (Called by Other Workflows)
 
 on:
   workflow_call:
