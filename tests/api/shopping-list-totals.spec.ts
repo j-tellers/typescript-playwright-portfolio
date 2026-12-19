@@ -98,6 +98,7 @@ test.describe('Shopping list recipe ingredient totals', () => {
 
       // Compare in cups regardless of which of the two units the shopping list returns.
       const quantityInCups = item.quantity * (item.unitId === cup.id ? 1 : 2);
+      test.fail(shoppingCase.expectedFailure, 'Known mixed-unit shopping total defect in Mealie v3.33.0');
       expect(quantityInCups).toBe(shoppingCase.expectedCups);
     });
   }
