@@ -41,6 +41,7 @@ export default defineConfig({
   ],
   use: {
     baseURL: mealieBaseUrl,
+    trace: 'retain-on-failure',
     viewport: { width: 1920, height: 1080 }
   },
 });
