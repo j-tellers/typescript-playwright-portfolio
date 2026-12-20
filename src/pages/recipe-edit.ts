@@ -45,12 +45,16 @@ export class RecipeEditPage extends BasePage {
       .locator('..')
       .locator('..');
     this.addIngredientButton = ingredientsSection.getByRole('button', { name: 'Add', exact: true });
+    // Ingredient rows don't have labels, so use their layout classes.
     this.ingredientRows = ingredientsSection.locator('div.d-flex.pt-2.align-center');
 
+    // The form has no accessible name, so use its heading.
     this.instructionsForm = this.page.locator('form').filter({
       has: this.page.getByRole('heading', { name: 'Instructions', exact: true }),
     });
+    // Instruction rows have no list role.
     this.instructionRows = this.instructionsForm.locator('.list-group-item');
+    // The Add button is next to the form, not inside it.
     this.addInstructionButton = this.instructionsForm
       .locator('+ div')
       .getByRole('button', { name: 'Add', exact: true });
@@ -62,6 +66,7 @@ export class RecipeEditPage extends BasePage {
     const recipeNameContainer = this.page
       .locator('.v-input')
       .filter({ has: this.recipeNameInput });
+    // The error styling is on the field, not the input.
     this.recipeNameField = recipeNameContainer.locator('.v-field');
     this.requiredNameMessage = recipeNameContainer
       .getByRole('alert')
@@ -78,6 +83,7 @@ export class RecipeEditPage extends BasePage {
     label: 'Cook Time' | 'Prep Time' | 'Total Time',
     unit: 'hr' | 'min',
   ): Locator {
+    // Time inputs have no labels, so use the visible time and unit text.
     return this.page
       .getByText(label, { exact: true })
       .locator('..')
