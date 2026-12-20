@@ -15,7 +15,7 @@ export interface RecipePatchRequest {
   performTimeSeconds?: number | null;
   totalTimeSeconds?: number | null;
   recipeIngredient?: RecipeIngredient[];
-  recipeInstructions?: { text: string }[];
+  recipeInstructions?: { text: string; durationSeconds?: number }[];
   nutrition?: {
     calories?: string | null;
     carbohydrateContent?: string | null;
