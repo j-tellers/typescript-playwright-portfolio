@@ -1,14 +1,23 @@
 # TypeScript Playwright Portfolio
 
-A TypeScript and Playwright portfolio testing [Mealie](https://mealie.io/)'s UI and API. It covers recipe workflows, authentication and permissions, validation and boundary cases, and cross-browser behavior.
-
-Mealie is an open-source, self-hosted application for managing recipes and planning meals. It provides a place to organize recipes, build meal plans, and create shopping lists based on those plans. Mealie is designed to run on your own server and is accessed through a web browser.
+A TypeScript and Playwright portfolio testing the UI and API of [Mealie](https://mealie.io/), an open-source, self-hosted web app for managing recipes, meal plans, and shopping lists. It covers recipe workflows, authentication and permissions, validation and boundary cases, and cross-browser behavior.
 
 ## Project links
 
 - [Smoke tests](tests/smoke/)
 - [API tests](tests/api/) and [UI tests](tests/ui/)
 - [API framework](src/api/), [fixtures](src/fixtures/), and [page objects](src/pages/)
+
+## Test coverage
+
+- [Recipe creation and editing](tests/ui/recipe-creation.spec.ts): data-driven UI workflows verify saved recipe details after reload.
+- [Recipe permissions](tests/ui/recipe-permissions.spec.ts): separate browser contexts exercise owner and member access.
+- [Authentication](tests/api/authentication-and-authorization.spec.ts): isolated API contexts check session and token lifecycles.
+- [Recipe search](tests/api/recipe-search.spec.ts): filtered, ordered results are checked across pages using Zod-validated responses.
+- [Invalid inputs and conflicts](tests/api/validation-and-conflict-errors.spec.ts): API cases check validation and saved data.
+- [Shopping-list totals](tests/api/shopping-list-totals.spec.ts): cases check ingredient quantities across recipe sections and units.
+
+API setup supports UI workflows, keeping checks focused on user-visible behavior. The UI suite runs in Chromium, Firefox, and WebKit. Current results and reports are available in [GitHub Actions](https://github.com/j-tellers/typescript-playwright-portfolio/actions).
 
 ## Setup
 
@@ -59,6 +68,6 @@ npx playwright show-report test-reports
 
 ## GitHub Actions
 
-The **Playwright Test Suite** workflow runs on pushes to `main` and manual dispatch. It requires the latest stable Mealie image to be pulled successfully. The nightly workflow uses its explicitly selected nightly image. CI runs on Ubuntu and provides a `powershell.exe` compatibility shim for the setup scripts.
+The **Playwright Test Suite** workflow runs on pushes to `main` and manual dispatch, using the latest stable Mealie image. A scheduled workflow tests the Mealie nightly image.
 
-The workflow type-checks the project and runs the API and UI suites. It continues to the UI suite if the API suite fails, then merges their reports. CI summaries and artifacts include the recorded Mealie image and startup details, including when tests fail. View results under the repository's **Actions** tab; the combined HTML report is available to download from the workflow run.
+CI type-checks the project and runs the API and UI suites, continuing to UI tests if API tests fail. Workflow runs provide image and startup details and a combined HTML report when available.
