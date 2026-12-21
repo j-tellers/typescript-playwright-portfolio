@@ -91,8 +91,10 @@ test.describe('Recipe creation workflows', () => {
         await expectSavedRecipeName(mealieApi, recipeId, recipeName);
         await recipePage.expectRecipe(expected);
       });
-      await test.step('Reload and verify persisted values', async () => {
-        await authenticatedPage.reload();
+      await test.step('Reopen and verify persisted values', async () => {
+        const recipeUrl = new URL(authenticatedPage.url());
+        recipeUrl.searchParams.delete('edit');
+        await authenticatedPage.goto(recipeUrl.toString());
         await recipePage.expectRecipe(expected);
       });
     });

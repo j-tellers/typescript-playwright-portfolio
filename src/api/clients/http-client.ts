@@ -40,6 +40,8 @@ export class HttpError extends Error {
 }
 
 export class HttpRequestError extends Error {
+  public readonly code?: 'ECONNRESET';
+
   constructor(
     public readonly method: HttpMethod,
     public readonly endpoint: string,
@@ -61,6 +63,12 @@ export class HttpRequestError extends Error {
       cause === undefined ? undefined : { cause: safeErrorCause(cause) },
     );
     this.name = 'HttpRequestError';
+    if (
+      reason === 'network' && cause instanceof Error &&
+      (('code' in cause && cause.code === 'ECONNRESET') || /\bECONNRESET\b/.test(cause.message))
+    ) {
+      this.code = 'ECONNRESET';
+    }
   }
 }
 

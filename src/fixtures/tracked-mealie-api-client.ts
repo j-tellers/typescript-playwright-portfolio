@@ -1,5 +1,5 @@
 import { MealieHttpClient } from '../api/clients/mealie-api-client';
-import { HttpError, type HttpResult } from '../api/clients/http-client';
+import { HttpError, HttpRequestError, type HttpResult } from '../api/clients/http-client';
 
 const uuidV4Pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -105,7 +105,18 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
       throw new Error('Created recipe did not return a valid slug; the recipe could not be tracked.');
     }
 
-    const recipe = (await super.getRecipe(slug)).body;
+    let response: HttpResult<unknown>;
+    try {
+      response = await super.getRecipe(slug);
+    } catch (error) {
+      if (!(error instanceof HttpRequestError && error.code === 'ECONNRESET')) {
+        throw error;
+      }
+      // Only retry the read-only tracking lookup, never the creation request.
+      console.warn('Recipe tracking GET encountered ECONNRESET; retrying once.');
+      response = await super.getRecipe(slug);
+    }
+    const recipe = response.body;
     if (
       typeof recipe !== 'object' || recipe === null ||
       !('id' in recipe) || typeof recipe.id !== 'string' ||
