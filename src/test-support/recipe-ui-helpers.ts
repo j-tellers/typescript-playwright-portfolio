@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { recipeResponseSchema } from '../api/schemas/recipes';
-import type { TrackedMealieHttpClient } from '../fixtures/tracked-mealie-api-client';
+import type { TrackedMealieHttpClient } from '../api/clients/tracked-mealie-api-client';
 import type { RecipeCreatePage } from '../pages/recipe-create';
 
 export async function createAndTrackUiRecipe(

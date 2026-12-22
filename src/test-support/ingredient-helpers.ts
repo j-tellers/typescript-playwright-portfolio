@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { HttpResult } from '../api/clients/http-client';
-import type { TrackedMealieHttpClient } from '../fixtures/tracked-mealie-api-client';
+import type { TrackedMealieHttpClient } from '../api/clients/tracked-mealie-api-client';
 
 async function createNamedItems(
   names: string[],

@@ -1,9 +1,9 @@
 import { request, type APIRequestContext, type Page } from '@playwright/test';
 import { MealieHttpClient } from '../api/clients/mealie-api-client';
 import { HttpError } from '../api/clients/http-client';
+import { TrackedMealieHttpClient } from '../api/clients/tracked-mealie-api-client';
 import { mealieBaseUrl } from '../config/config';
 import { test as baseTest, expect } from './environment.fixture';
-import { TrackedMealieHttpClient } from './tracked-mealie-api-client';
 
 // Mealie v3.31.0's publicly documented first-run defaults, for local testing only.
 const defaultCredentials = {
