@@ -1,5 +1,6 @@
 import { expect, test } from '../../src/fixtures/auth.fixture';
 import { comparableRecipe, createInitialRecipe } from '../../src/test-support/recipe-helpers';
+import { validationErrorResponseSchema } from '../../src/api/schemas/errors';
 import { recipeResponseSchema } from '../../src/api/schemas/recipes';
 import { recipeDurationBoundaryCases } from '../../src/test-data/mealie/recipe-duration-boundary-cases';
 
@@ -56,7 +57,11 @@ test.describe('Recipe instruction duration boundaries', () => {
         expect(patchedRecipe.id).toBe(recipeId);
         expect(comparableRecipe(patchedRecipe)).toEqual(expectedState);
       } else {
-        expect(patchResponse.body).toMatchObject({ detail: [boundaryCase.expectedError] });
+        const validationError = validationErrorResponseSchema.parse(patchResponse.body);
+        expect(validationError.detail).toHaveLength(1);
+        expect(validationError.detail).toEqual(
+          expect.arrayContaining([expect.objectContaining(boundaryCase.expectedError)]),
+        );
       }
 
       const getResponse = await mealieApi.getRecipe(recipeId);

@@ -231,6 +231,8 @@ const draft: z.ZodType<RecipeDraft> = draftFields.extend({
   recipeIngredient: z.array(ingredient).optional(),
 });
 
+export const recipeDraftResponseSchema = draft;
+
 export const recipeResponseSchema = z.object({
   id: uuid4,
   userId: uuid4,
@@ -267,6 +269,17 @@ export const recipeResponseSchema = z.object({
   extras,
   comments: z.array(comment),
 }).passthrough();
+
+export const recipeSummaryResponseSchema = recipeResponseSchema.omit({
+  recipeIngredient: true,
+  recipeInstructions: true,
+  nutrition: true,
+  settings: true,
+  assets: true,
+  notes: true,
+  extras: true,
+  comments: true,
+});
 
 const recipeListItemSchema = z.object({
   id: uuid4,

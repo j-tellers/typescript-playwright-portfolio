@@ -25,7 +25,9 @@ export async function createRecipes(
     }
 
     const id = mealieApi.getCreatedRecipeId(created.body);
-    await mealieApi.patchRecipe(id, { ...recipe.data, name });
+    const patchResponse = await mealieApi.patchRecipe(id, { ...recipe.data, name });
+    const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
+    expect(patchedRecipe).toMatchObject({ id, name });
     createdRecipes.push({ id, slug: created.body, name });
   }
 

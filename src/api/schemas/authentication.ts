@@ -112,5 +112,3 @@ export const userResponseSchema = z.object({
   tokens: z.array(tokenMetadataOutputSchema).nullable(),
   cacheKey: z.string(),
 }).passthrough();
-
-export const userIdResponseSchema = userResponseSchema.pick({ id: true });

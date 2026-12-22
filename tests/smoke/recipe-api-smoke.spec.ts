@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '../../src/fixtures/auth.fixture';
 import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
-import { permissionErrorSchema } from '../../src/api/schemas/errors';
+import { objectDetailErrorSchema } from '../../src/api/schemas/errors';
 
 const buildBasicRecipe = (name: string): BasicRecipe => {
   return {
@@ -62,13 +62,14 @@ test.describe('Recipe API smoke check', () => {
 
     const deleteResponse = await mealieApi.deleteRecipe(createdId);
     expect(deleteResponse.status).toBe(200);
+    expect(recipeResponseSchema.parse(deleteResponse.body).id).toBe(createdId);
 
     const getDeletedResponse = await mealieApi.getRecipe(createdId, {
       throwOnError: false,
       headers: { 'Accept-Language': 'en-US' },
     });
     expect(getDeletedResponse.status).toBe(404);
-    const notFoundError = permissionErrorSchema.safeParse(getDeletedResponse.body);
+    const notFoundError = objectDetailErrorSchema.safeParse(getDeletedResponse.body);
     if (!notFoundError.success) {
       throw new Error('Expected a recipe not-found error response');
     }

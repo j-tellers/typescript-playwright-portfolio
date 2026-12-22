@@ -1,5 +1,6 @@
 import { expect, test } from '../../src/fixtures/auth.fixture';
 import { createInitialRecipe } from '../../src/test-support/recipe-helpers';
+import { objectDetailErrorSchema } from '../../src/api/schemas/errors';
 import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
 
 const recipeData: Omit<BasicRecipe, 'name'> = {
@@ -47,6 +48,13 @@ test.describe('Recipe API workflows', () => {
     const patchResponse = await mealieApi.patchRecipe(recipeId, recipePatch);
     expect(patchResponse.status).toBe(200);
     expect(patchResponse.headers['content-type']).toContain('application/json');
+    const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
+    expect(patchedRecipe).toMatchObject({
+      id: initialRecipe.id,
+      description: recipePatch.description,
+      prepTimeSeconds: recipePatch.prepTimeSeconds,
+      totalTimeSeconds: recipePatch.totalTimeSeconds,
+    });
 
     const getResponse = await mealieApi.getRecipe(recipeId);
     expect(getResponse.status).toBe(200);
@@ -143,6 +151,8 @@ test.describe('Recipe API workflows', () => {
 
     const getOldSlugResponse = await mealieApi.getRecipeBySlug(initialRecipe.slug, { throwOnError: false });
     expect(getOldSlugResponse.status).toBe(404);
+    const oldSlugError = objectDetailErrorSchema.parse(getOldSlugResponse.body);
+    expect(oldSlugError.detail.message).toBe('No Entry Found');
 
     const getNewSlugResponse = await mealieApi.getRecipeBySlug(updatedRecipe.slug);
     expect(getNewSlugResponse.status).toBe(200);
@@ -174,6 +184,11 @@ test.describe('Recipe API workflows', () => {
     const patchResponse = await mealieApi.patchRecipe(recipeId, collectionRecipePatch);
     expect(patchResponse.status).toBe(200);
     expect(patchResponse.headers['content-type']).toContain('application/json');
+    const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
+    expect(patchedRecipe).toMatchObject({
+      id: initialRecipe.id,
+      ...collectionRecipePatch,
+    });
 
     const getResponse = await mealieApi.getRecipe(recipeId);
     expect(getResponse.status).toBe(200);

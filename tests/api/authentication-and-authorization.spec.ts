@@ -7,14 +7,17 @@ import {
   deleteTokenResponseSchema,
   longLivedTokenResponseSchema,
   sessionTokenResponseSchema,
-  userIdResponseSchema,
   userResponseSchema,
   type UserCreateRequest,
   type UserOutInput,
 } from '../../src/api/schemas/authentication';
-import { permissionErrorSchema, stringDetailErrorSchema } from '../../src/api/schemas/errors';
 import {
-  foodSearchResponseSchema,
+  objectDetailErrorSchema,
+  stringDetailErrorSchema,
+} from '../../src/api/schemas/errors';
+import {
+  foodPaginationResponseSchema,
+  foodResponseSchema,
   type FoodCreateRequest,
   type FoodListParams,
 } from '../../src/api/schemas/foods';
@@ -49,7 +52,7 @@ test('refreshes a session and keeps its bearer valid after logout', async ({ mea
   const getCurrentUserResponse = await sessionApi.getCurrentUser();
   expect(getCurrentUserResponse.status).toBe(200);
 
-  const parsedCurrentUserResponse = userIdResponseSchema.parse(getCurrentUserResponse.body);
+  const parsedCurrentUserResponse = userResponseSchema.parse(getCurrentUserResponse.body);
   expect(parsedCurrentUserResponse.id).toBe(user.id);
 
   // POST /api/auth/refresh: Exchange the authenticated session for a refreshed bearer.
@@ -69,7 +72,7 @@ test('refreshes a session and keeps its bearer valid after logout', async ({ mea
     });
     expect(refreshedUserResponse.status).toBe(200);
 
-    const refreshedUser = userIdResponseSchema.parse(refreshedUserResponse.body);
+    const refreshedUser = userResponseSchema.parse(refreshedUserResponse.body);
     expect(refreshedUser.id).toBe(user.id);
   } finally {
     await bearerContext.dispose();
@@ -82,6 +85,8 @@ test('refreshes a session and keeps its bearer valid after logout', async ({ mea
   // GET /api/users/self: Confirm the logged-out session cookie no longer authenticates.
   const clearedCookieResponse = await sessionApi.getCurrentUser({ throwOnError: false });
   expect(clearedCookieResponse.status).toBe(401);
+  const clearedCookieError = stringDetailErrorSchema.parse(clearedCookieResponse.body);
+  expect(clearedCookieError.detail).toBe('Could not validate credentials');
 
   // GET /api/users/self: Confirm logout did not revoke the bearer, using another clean context.
   const bearerContext2 = await apiRequest.newContext();
@@ -92,7 +97,7 @@ test('refreshes a session and keeps its bearer valid after logout', async ({ mea
     });
     expect(refreshedUserResponse2.status).toBe(200);
 
-    const refreshedUser2 = userIdResponseSchema.parse(refreshedUserResponse2.body);
+    const refreshedUser2 = userResponseSchema.parse(refreshedUserResponse2.body);
     expect(refreshedUser2.id).toBe(user.id);
   } finally {
     await bearerContext2.dispose();
@@ -120,7 +125,7 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
   // GET /api/users/self: Record the authenticated owner's ID for the bearer identity check.
   const ownerResponse = await mealieApi.getCurrentUser();
   expect(ownerResponse.status).toBe(200);
-  const owner = userIdResponseSchema.parse(ownerResponse.body);
+  const owner = userResponseSchema.parse(ownerResponse.body);
 
   // POST /api/users/api-tokens: Create an owned token and retain its ID for revocation.
   const tokenName = `test-token-${randomUUID()}`;
@@ -144,7 +149,7 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
       });
 
       expect(response.status).toBe(200);
-      const user = userIdResponseSchema.parse(response.body);
+      const user = userResponseSchema.parse(response.body);
       expect(user.id).toBe(owner.id);
     } finally {
       await bearerContext.dispose();
@@ -253,9 +258,7 @@ test('denies food creation by a non-admin user without persisting it', async ({ 
     throwOnError: false,
   });
   expect(userUpdateResponse.status).toBe(200);
-  const parsedUpdatedUserRecord = userResponseSchema
-    .pick({ admin: true, canOrganize: true })
-    .parse(userUpdateResponse.body);
+  const parsedUpdatedUserRecord = userResponseSchema.parse(userUpdateResponse.body);
   expect(parsedUpdatedUserRecord.admin).toBe(false);
   expect(parsedUpdatedUserRecord.canOrganize).toBe(false);
 
@@ -279,7 +282,7 @@ test('denies food creation by a non-admin user without persisting it', async ({ 
   });
   mealieApi.trackCreatedFood(postFoodResponse);
   expect(postFoodResponse.status).toBe(403);
-  const permissionError = permissionErrorSchema.safeParse(postFoodResponse.body);
+  const permissionError = objectDetailErrorSchema.safeParse(postFoodResponse.body);
   if (!permissionError.success) {
     throw new Error('Expected a food permission error response');
   }
@@ -294,7 +297,7 @@ test('denies food creation by a non-admin user without persisting it', async ({ 
   // GET /api/foods?search=...: Use the admin client to confirm the denied food was not persisted.
   const foodSearchResponse = await mealieApi.getFoods(newFoodSearchRequest);
   expect(foodSearchResponse.status).toBe(200);
-  const parsedFoodSearch = foodSearchResponseSchema.parse(foodSearchResponse.body);
+  const parsedFoodSearch = foodPaginationResponseSchema.parse(foodSearchResponse.body);
   expect(parsedFoodSearch.page).toBe(1);
   expect(parsedFoodSearch.items).toHaveLength(parsedFoodSearch.total);
   expect(parsedFoodSearch.items.some((item) => item.name === newFoodRequest.name)).toBe(false);
@@ -302,8 +305,10 @@ test('denies food creation by a non-admin user without persisting it', async ({ 
   // Confirm the same search finds the name after an allowed, fixture-tracked creation.
   const controlFoodResponse = await mealieApi.createFood(newFoodRequest);
   expect(controlFoodResponse.status).toBe(201);
+  const createdFood = foodResponseSchema.parse(controlFoodResponse.body);
+  expect(createdFood.name).toBe(newFoodRequest.name);
   const controlSearchResponse = await mealieApi.getFoods(newFoodSearchRequest);
   expect(controlSearchResponse.status).toBe(200);
-  const controlSearch = foodSearchResponseSchema.parse(controlSearchResponse.body);
+  const controlSearch = foodPaginationResponseSchema.parse(controlSearchResponse.body);
   expect(controlSearch.items.some((item) => item.name === newFoodRequest.name)).toBe(true);
 });

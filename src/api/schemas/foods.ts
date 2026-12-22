@@ -55,7 +55,7 @@ export const foodCreateSchema = z.object({
   householdsWithIngredientFood: z.array(z.string()).optional(),
 }).passthrough();
 
-const label = z.object({
+export const multiPurposeLabelSummarySchema = z.object({
   name: z.string(),
   color: z.string(),
   groupId: uuid4,
@@ -72,16 +72,18 @@ export const foodResponseSchema = z.object({
   aliases: z.array(alias),
   substitutions: z.array(foodSubstitutionSchema),
   householdsWithIngredientFood: z.array(z.string()),
-  label: label.nullable(),
+  label: multiPurposeLabelSummarySchema.nullable(),
   recipeCount: z.int(),
   createdAt: dateTime.nullable(),
   updatedAt: dateTime.nullable(),
 }).passthrough();
 
-export const foodSearchResponseSchema = z.object({
+export const foodPaginationResponseSchema = z.object({
   page: z.int().min(1),
+  per_page: z.int(),
   total: z.int().min(0),
-  items: z.array(z.object({
-    name: z.string(),
-  }).passthrough()),
+  total_pages: z.int(),
+  items: z.array(foodResponseSchema),
+  next: z.string().nullable(),
+  previous: z.string().nullable(),
 }).passthrough();

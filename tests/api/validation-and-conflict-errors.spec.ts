@@ -3,10 +3,16 @@ import { expect, test } from '../../src/fixtures/auth.fixture';
 import { createInitialRecipe, comparableRecipe } from '../../src/test-support/recipe-helpers';
 import { createRegisteredUser } from '../../src/test-support/user-helpers';
 import {
+  messageDetailErrorSchema,
+  objectDetailErrorSchema,
+  validationErrorResponseSchema,
+} from '../../src/api/schemas/errors';
+import {
   recipeResponseSchema,
   type RecipePatchRequest,
   type RecipeReplaceRequest,
 } from '../../src/api/schemas/recipes';
+import { userResponseSchema } from '../../src/api/schemas/authentication';
 import {
   recipePatchErrorCases,
   recipePostErrorCases,
@@ -14,16 +20,8 @@ import {
 } from '../../src/test-data/mealie/recipe-error-cases';
 import { duplicateUserErrorCases } from '../../src/test-data/mealie/user-error-cases';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function expectValidationErrors(body: unknown, expectedErrors: ValidationErrorExpectation[]) {
-  if (!isRecord(body) || !Array.isArray(body.detail)) {
-    throw new Error('Expected validation errors in an array');
-  }
-
-  const errors = body.detail;
+  const errors = validationErrorResponseSchema.parse(body).detail;
   expect(errors).toHaveLength(expectedErrors.length);
   expect(errors).toEqual(
     expect.arrayContaining(expectedErrors.map(error => expect.objectContaining(error))),
@@ -31,16 +29,8 @@ function expectValidationErrors(body: unknown, expectedErrors: ValidationErrorEx
 }
 
 function getUserIdentity(body: unknown) {
-  if (!isRecord(body)) {
-    throw new Error('Expected a user response object');
-  }
-
-  const { id, username, email } = body;
-  if (typeof id !== 'string' || typeof username !== 'string' || typeof email !== 'string') {
-    throw new Error('Expected user ID, username, and email to be strings');
-  }
-
-  return { id, username, email };
+  const user = userResponseSchema.parse(body);
+  return { id: user.id, username: user.username, email: user.email };
 }
 
 const baselineRecipeData: Omit<RecipePatchRequest, 'name'> = {
@@ -102,13 +92,8 @@ test.describe('Recipe POST validation errors', () => {
       if (postErrorCase.expectedError.kind === 'validation') {
         expectValidationErrors(createResponse.body, postErrorCase.expectedError.errors);
       } else {
-        expect(createResponse.body).toMatchObject({
-          detail: {
-            error: true,
-            exception: null,
-            message: 'Unable to generate recipe slug',
-          },
-        });
+        const error = objectDetailErrorSchema.parse(createResponse.body);
+        expect(error.detail.message).toBe('Unable to generate recipe slug');
       }
     });
   }
@@ -142,13 +127,10 @@ test('rejects a PUT replacement that omits the recipe name', async ({ mealieApi 
   );
   expect(replaceResponse.status).toBe(422);
   expect(replaceResponse.headers['content-type']).toContain('application/json');
-  expect(replaceResponse.body).toMatchObject({
-    detail: {
-      error: true,
-      exception: null,
-      message: 'Recipe name is required. PUT replaces the entire recipe; use PATCH to update only some fields.',
-    },
-  });
+  const replacementError = objectDetailErrorSchema.parse(replaceResponse.body);
+  expect(replacementError.detail.message).toBe(
+    'Recipe name is required. PUT replaces the entire recipe; use PATCH to update only some fields.',
+  );
 
   const getResponse = await mealieApi.getRecipe(recipeId);
   expect(getResponse.status).toBe(200);
@@ -187,12 +169,9 @@ test.describe('Duplicate user creation errors', () => {
       );
       expect(createUserResponse.status).toBe(duplicateUserCase.expectedStatus);
       expect(createUserResponse.headers['content-type']).toContain(duplicateUserCase.expectedContentType);
-      const body = createUserResponse.body;
-      if (!isRecord(body) || !isRecord(body.detail)) {
-        throw new Error('Expected an object conflict detail');
-      }
+      const conflictError = messageDetailErrorSchema.parse(createUserResponse.body);
       expect(
-        body.detail.message === duplicateUserCase.expectedMessage,
+        conflictError.detail.message === duplicateUserCase.expectedMessage,
         `Expected ${duplicateUserCase.name} message`,
       ).toBe(true);
 
