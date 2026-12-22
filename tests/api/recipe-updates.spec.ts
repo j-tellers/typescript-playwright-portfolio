@@ -1,4 +1,4 @@
-import { expect, test } from '../../src/fixtures/fixtures';
+import { expect, test } from '../../src/fixtures/auth.fixture';
 import { createInitialRecipe } from '../../src/test-support/recipe-helpers';
 import { recipeResponseSchema, type BasicRecipe } from '../../src/api/schemas/recipes';
 

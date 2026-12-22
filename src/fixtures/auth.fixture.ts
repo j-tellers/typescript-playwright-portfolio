@@ -124,4 +124,4 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
   }, { scope: 'worker' }],
 });
 
-export { baseTest as unauthenticatedTest, expect };
+export { expect };

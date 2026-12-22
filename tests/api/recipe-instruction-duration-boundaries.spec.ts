@@ -1,4 +1,4 @@
-import { expect, test } from '../../src/fixtures/fixtures';
+import { expect, test } from '../../src/fixtures/auth.fixture';
 import { comparableRecipe, createInitialRecipe } from '../../src/test-support/recipe-helpers';
 import { recipeResponseSchema } from '../../src/api/schemas/recipes';
 import { recipeDurationBoundaryCases } from '../../src/test-data/mealie/recipe-duration-boundary-cases';

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '../../src/fixtures/fixtures';
+import { expect, test } from '../../src/fixtures/auth.fixture';
 import { createRecipes, type RecipeInput } from '../../src/test-support/recipe-helpers';
 import {
   recipePaginationResponseSchema,

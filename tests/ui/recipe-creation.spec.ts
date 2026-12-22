@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '../../src/fixtures/fixtures';
+import { expect, test } from '../../src/fixtures/auth.fixture';
 import { RecipeEditPage } from '../../src/pages/recipe-edit';
 import { RecipeCreatePage } from '../../src/pages/recipe-create';
 import { RecipePage, type RecipeViewExpected } from '../../src/pages/recipe.page';

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '../../src/fixtures/fixtures';
+import { expect, test } from '../../src/fixtures/auth.fixture';
 import { foodResponseSchema } from '../../src/api/schemas/foods';
 import { recipeResponseSchema, unitResponseSchema } from '../../src/api/schemas/recipes';
 import { shoppingListResponseSchema } from '../../src/api/schemas/shopping-lists';

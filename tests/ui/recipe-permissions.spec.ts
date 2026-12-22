@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '../../src/fixtures/fixtures';
+import { expect, test } from '../../src/fixtures/auth.fixture';
 import { MealieHttpClient } from '../../src/api/clients/mealie-api-client';
 import { userResponseSchema, type UserCreateRequest } from '../../src/api/schemas/authentication';
 import { recipeResponseSchema } from '../../src/api/schemas/recipes';
