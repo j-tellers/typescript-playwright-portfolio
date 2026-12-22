@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { mealieBaseUrl } from '../../config/config';
-import { HttpClient, type RequestOptions } from './http-client';
+import { HttpClient, type EndpointRequestOptions } from './http-client';
 import type {
   RecipeCreateRequest,
   RecipePatchRequest,
@@ -26,9 +26,7 @@ interface MealieUser {
   household: string;
 }
 
-type RecipeRequestOptions = Omit<RequestOptions, 'body'>;
-type AuthRequestOptions = Omit<RequestOptions, 'body' | 'form'>;
-type FoodListRequestOptions = Omit<RequestOptions, 'body' | 'form' | 'params'>;
+type FoodListRequestOptions = Omit<EndpointRequestOptions, 'params'>;
 
 export class MealieHttpClient extends HttpClient {
   constructor(
@@ -40,31 +38,31 @@ export class MealieHttpClient extends HttpClient {
     super(requestContext, baseUrl, defaultTimeoutMs, headers);
   }
 
-  createRecipe(body: RecipeCreateRequest, options?: RecipeRequestOptions) {
+  createRecipe(body: RecipeCreateRequest, options?: EndpointRequestOptions) {
     return this.createRecipeRaw(body, options);
   }
 
-  createRecipeRaw(body: unknown, options?: RecipeRequestOptions) {
+  createRecipeRaw(body: unknown, options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/recipes', body, options);
   }
 
-  patchRecipe(id: string, body: RecipePatchRequest, options?: RecipeRequestOptions) {
+  patchRecipe(id: string, body: RecipePatchRequest, options?: EndpointRequestOptions) {
     return this.patchRecipeRaw(id, body, options);
   }
 
-  patchRecipeRaw(id: string, body: unknown, options?: RecipeRequestOptions) {
+  patchRecipeRaw(id: string, body: unknown, options?: EndpointRequestOptions) {
     return this.patch<unknown>(`/api/recipes/${encodeURIComponent(id)}`, body, options);
   }
 
-  replaceRecipe(id: string, body: RecipeReplaceRequest, options?: RecipeRequestOptions) {
+  replaceRecipe(id: string, body: RecipeReplaceRequest, options?: EndpointRequestOptions) {
     return this.replaceRecipeRaw(id, body, options);
   }
 
-  replaceRecipeRaw(id: string, body: unknown, options?: RecipeRequestOptions) {
+  replaceRecipeRaw(id: string, body: unknown, options?: EndpointRequestOptions) {
     return this.put<unknown>(`/api/recipes/${encodeURIComponent(id)}`, body, options);
   }
 
-  getRecipe(idOrSlug: string, options?: Omit<RequestOptions, 'body'>) {
+  getRecipe(idOrSlug: string, options?: EndpointRequestOptions) {
     return this.get<unknown>(`/api/recipes/${encodeURIComponent(idOrSlug)}`, options);
   }
 
@@ -72,15 +70,15 @@ export class MealieHttpClient extends HttpClient {
     return this.get<unknown>('/api/recipes', { params: { ...query } });
   }
 
-  getRecipeBySlug(slug: string, options?: Omit<RequestOptions, 'body'>) {
+  getRecipeBySlug(slug: string, options?: EndpointRequestOptions) {
     return this.getRecipe(slug, options);
   }
 
-  deleteRecipe(id: string, options?: Omit<RequestOptions, 'body'>) {
+  deleteRecipe(id: string, options?: EndpointRequestOptions) {
     return this.delete(`/api/recipes/${encodeURIComponent(id)}`, options);
   }
 
-  createFood(body: FoodCreateRequest, options?: AuthRequestOptions) {
+  createFood(body: FoodCreateRequest, options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/foods', body, options);
   }
 
@@ -92,51 +90,51 @@ export class MealieHttpClient extends HttpClient {
     return this.get<unknown>('/api/foods', { ...options, params });
   }
 
-  deleteFood(id: string, options?: AuthRequestOptions) {
+  deleteFood(id: string, options?: EndpointRequestOptions) {
     return this.delete<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
   }
 
-  getFood(id: string, options?: AuthRequestOptions) {
+  getFood(id: string, options?: EndpointRequestOptions) {
     return this.get<unknown>(`/api/foods/${encodeURIComponent(id)}`, options);
   }
 
-  createUnit(body: { name: string; standardQuantity?: number | null; standardUnit?: string | null }, options?: AuthRequestOptions) {
+  createUnit(body: { name: string; standardQuantity?: number | null; standardUnit?: string | null }, options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/units', body, options);
   }
 
-  getUnit(id: string, options?: AuthRequestOptions) {
+  getUnit(id: string, options?: EndpointRequestOptions) {
     return this.get<unknown>(`/api/units/${encodeURIComponent(id)}`, options);
   }
 
-  deleteUnit(id: string, options?: AuthRequestOptions) {
+  deleteUnit(id: string, options?: EndpointRequestOptions) {
     return this.delete<unknown>(`/api/units/${encodeURIComponent(id)}`, options);
   }
 
-  createShoppingList(body: { name: string }, options?: AuthRequestOptions) {
+  createShoppingList(body: { name: string }, options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/households/shopping/lists', body, options);
   }
 
-  getShoppingList(id: string, options?: AuthRequestOptions) {
+  getShoppingList(id: string, options?: EndpointRequestOptions) {
     return this.get<unknown>(`/api/households/shopping/lists/${encodeURIComponent(id)}`, options);
   }
 
-  addRecipesToShoppingList(id: string, body: ShoppingListAddRecipeRequest[], options?: AuthRequestOptions) {
+  addRecipesToShoppingList(id: string, body: ShoppingListAddRecipeRequest[], options?: EndpointRequestOptions) {
     return this.post<unknown>(`/api/households/shopping/lists/${encodeURIComponent(id)}/recipe`, body, options);
   }
 
-  deleteShoppingList(id: string, options?: AuthRequestOptions) {
+  deleteShoppingList(id: string, options?: EndpointRequestOptions) {
     return this.delete<unknown>(`/api/households/shopping/lists/${encodeURIComponent(id)}`, options);
   }
 
-  getCurrentUser(options?: AuthRequestOptions) {
+  getCurrentUser(options?: EndpointRequestOptions) {
     return this.get<MealieUser>('/api/users/self', options);
   }
 
-  getUser(id: string, options?: RecipeRequestOptions) {
+  getUser(id: string, options?: EndpointRequestOptions) {
     return this.get<unknown>(`/api/admin/users/${encodeURIComponent(id)}`, options);
   }
 
-  deleteUser(id: string, options?: Omit<RequestOptions, 'body'>) {
+  deleteUser(id: string, options?: EndpointRequestOptions) {
     return this.delete(`/api/admin/users/${encodeURIComponent(id)}`, options);
   }
 
@@ -144,15 +142,15 @@ export class MealieHttpClient extends HttpClient {
     return this.put<unknown>(`/api/users/${encodeURIComponent(user.id)}`, user);
   }
 
-  updateAdminUser(id: string, body: UserOutInput, options?: AuthRequestOptions) {
+  updateAdminUser(id: string, body: UserOutInput, options?: EndpointRequestOptions) {
     return this.put<unknown>(`/api/admin/users/${encodeURIComponent(id)}`, body, options);
   }
 
-  createUser(body: UserCreateRequest, options?: RecipeRequestOptions) {
+  createUser(body: UserCreateRequest, options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/users/register', body, options);
   }
 
-  postAuthToken(body: AuthTokenRequest, options?: AuthRequestOptions) {
+  postAuthToken(body: AuthTokenRequest, options?: EndpointRequestOptions) {
     const form: Record<string, string> = {};
     if (body.username !== undefined) form.username = body.username;
     if (body.password !== undefined) form.password = body.password;
@@ -160,27 +158,27 @@ export class MealieHttpClient extends HttpClient {
     return this.request<unknown>('POST', '/api/auth/token', { ...options, form });
   }
 
-  refreshSession(options?: AuthRequestOptions) {
+  refreshSession(options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/auth/refresh', undefined, options);
   }
 
-  logout(options?: AuthRequestOptions) {
+  logout(options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/auth/logout', undefined, options);
   }
 
-  createApiToken(body: LongLivedTokenCreateRequest, options?: AuthRequestOptions) {
+  createApiToken(body: LongLivedTokenCreateRequest, options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/users/api-tokens', body, options);
   }
 
-  deleteApiToken(id: number, options?: AuthRequestOptions) {
+  deleteApiToken(id: number, options?: EndpointRequestOptions) {
     return this.delete<unknown>(`/api/users/api-tokens/${encodeURIComponent(id)}`, options);
   }
 
-  createInvitation(body: InvitationCreateRequest, options?: AuthRequestOptions) {
+  createInvitation(body: InvitationCreateRequest, options?: EndpointRequestOptions) {
     return this.post<unknown>('/api/households/invitations', body, options);
   }
 
-  async createInviteToken(options?: RecipeRequestOptions): Promise<string> {
+  async createInviteToken(options?: EndpointRequestOptions): Promise<string> {
     const response = await this.createInvitation({ uses: 1 }, options);
     const body = response.body;
     if (
