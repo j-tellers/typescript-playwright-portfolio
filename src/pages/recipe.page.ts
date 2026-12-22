@@ -85,6 +85,7 @@ export class RecipePage extends BasePage {
 
   async openEditor(): Promise<void> {
     await this.editButton.click();
+    await expect(this.page.getByRole('textbox', { name: 'Recipe Name' }), 'Recipe editor should open after clicking Edit').toBeVisible();
   }
 
   async expectDescription(description: string): Promise<void> {
