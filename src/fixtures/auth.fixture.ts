@@ -89,7 +89,7 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
       await context.dispose();
     }
   }, { scope: 'worker' }],
-  mealieApi: [async ({ mealieAuth, mealieBaseUrl }, use) => {
+  mealieApi: async ({ mealieAuth, mealieBaseUrl }, use) => {
     const client = new TrackedMealieHttpClient(mealieAuth.context, mealieBaseUrl, undefined, {
       Accept: 'application/json',
       Authorization: `Bearer ${mealieAuth.token}`,
@@ -118,7 +118,7 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
         throw new AggregateError(failures, 'Failed to clean up test-owned resources.');
       }
     }
-  }, { auto: true }],
+  },
   mealieCredentials: [async ({ mealieAuth }, use) => {
     await use(mealieAuth.credentials);
   }, { scope: 'worker' }],
