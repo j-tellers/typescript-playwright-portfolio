@@ -17,7 +17,7 @@ A TypeScript and Playwright portfolio testing the UI and API of [Mealie](https:/
 - [Invalid inputs and conflicts](tests/api/validation-and-conflict-errors.spec.ts): API cases check validation and saved data.
 - [Shopping-list totals](tests/api/shopping-list-totals.spec.ts): cases check ingredient quantities across recipe sections and units.
 
-API setup supports UI workflows, keeping checks focused on user-visible behavior. The UI suite runs in Chromium, Firefox, and WebKit. Current results and reports are available in [GitHub Actions](https://github.com/j-tellers/typescript-playwright-portfolio/actions).
+API response-contract checks use Zod schemas to validate selected live responses, alongside status, behavior, and persisted-state assertions. API setup supports UI workflows, keeping checks focused on user-visible behavior. The UI suite runs in Chromium, Firefox, and WebKit. Current results and reports are available in [GitHub Actions](https://github.com/j-tellers/typescript-playwright-portfolio/actions).
 
 ## Setup
 
