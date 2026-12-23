@@ -66,7 +66,6 @@ test.describe('Recipe creation workflows', () => {
       });
 
       await test.step('Enter recipe details', async () => {
-        await recipeEditor.setRecipeName(recipeName);
         await recipeEditor.setServings(recipeCase.servings);
         await recipeEditor.setPrepTimeHour(recipeCase.prepTime.hours);
         await recipeEditor.setPrepTimeMinute(recipeCase.prepTime.minutes);
