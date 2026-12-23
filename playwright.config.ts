@@ -5,7 +5,10 @@ const apiTests = '**/api/**/*.spec.ts';
 const apiSmokeTests = '**/smoke/recipe-api-smoke.spec.ts';
 const uiSmokeTests = '**/smoke/administrator-login-smoke.spec.ts';
 const uiTests = '**/ui/**/*.spec.ts';
-const uiScreenshots = { screenshot: 'only-on-failure' as const };
+const uiArtifacts = {
+  screenshot: 'only-on-failure' as const,
+  video: 'retain-on-failure' as const,
+};
 
 export default defineConfig({
   testDir: './tests',
@@ -23,19 +26,19 @@ export default defineConfig({
     {
       name: 'ui-chromium',
       testMatch: [uiTests, uiSmokeTests],
-      use: { ...uiScreenshots, browserName: 'chromium' },
+      use: { ...uiArtifacts, browserName: 'chromium' },
       workers: 1,
     },
     {
       name: 'ui-firefox',
       testMatch: uiTests,
-      use: { ...uiScreenshots, browserName: 'firefox' },
+      use: { ...uiArtifacts, browserName: 'firefox' },
       workers: 1,
     },
     {
       name: 'ui-webkit',
       testMatch: uiTests,
-      use: { ...uiScreenshots, browserName: 'webkit' },
+      use: { ...uiArtifacts, browserName: 'webkit' },
       workers: 1,
     },
   ],
