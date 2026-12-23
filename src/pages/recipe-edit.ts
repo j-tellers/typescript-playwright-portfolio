@@ -26,6 +26,15 @@ export class RecipeEditPage extends BasePage {
   private readonly instructionsForm: Locator;
   private readonly instructionRows: Locator;
 
+  static async attach(page: Page): Promise<RecipeEditPage> {
+    const instance = new RecipeEditPage(page);
+    await instance.waitForPageReady(
+      (url) => /^\/g\/[^/]+\/r\/[^/]+$/.test(url.pathname),
+      instance.recipeNameInput,
+    );
+    return instance;
+  }
+
   constructor(page: Page) {
     super(page);
     this.recipeNameInput = this.page.getByRole('textbox', { name: 'Recipe Name' });

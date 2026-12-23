@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { BasePage } from './base.page';
+import { RecipeEditPage } from './recipe-edit';
 
 interface RecipeViewIngredient {
   amount: string;
@@ -30,6 +31,7 @@ export class RecipePage extends BasePage {
   private readonly recipeName: Locator;
   private readonly description: Locator;
   private readonly editButton: Locator;
+  private readonly lastMadeButton: Locator;
   private readonly servings: Locator;
   private readonly prepTime: Locator;
   private readonly cookTime: Locator;
@@ -47,6 +49,7 @@ export class RecipePage extends BasePage {
     this.description = recipeHeader.locator('div.my-3');
     // The icon-only button has no accessible name, and its Edit description is not reliably available.
     this.editButton = this.main.locator('.custom-btn-group > div > button[aria-describedby]');
+    this.lastMadeButton = this.main.getByRole('button', { name: /Last Made/ });
     this.prepTime = recipeHeader.getByRole('paragraph').filter({
       has: this.page.getByText('Prep Time', { exact: true }),
     });
@@ -84,8 +87,10 @@ export class RecipePage extends BasePage {
   }
 
   async openEditor(): Promise<void> {
+    // Late-loading metadata shifts the Edit button during the click.
+    await expect(this.lastMadeButton).toBeVisible();
     await this.editButton.click();
-    await expect(this.page.getByRole('textbox', { name: 'Recipe Name' }), 'Recipe editor should open after clicking Edit').toBeVisible();
+    await RecipeEditPage.attach(this.page);
   }
 
   async expectDescription(description: string): Promise<void> {
