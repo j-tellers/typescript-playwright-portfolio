@@ -2,6 +2,9 @@
   "name": "typescript-playwright-portfolio",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "24.20.0"
+  },
   "scripts": {
     "test:api": "playwright test --project=api",
     "test:ui": "playwright test --project=ui-chromium --project=ui-firefox --project=ui-webkit --workers=1",
