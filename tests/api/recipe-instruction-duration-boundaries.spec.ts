@@ -1,10 +1,19 @@
 import { expect, test } from '../../src/fixtures/auth.fixture';
 import { comparableRecipe, createInitialRecipe } from '../../src/test-support/recipe-helpers';
 import { validationErrorResponseSchema } from '../../src/api/schemas/errors';
-import { recipeResponseSchema } from '../../src/api/schemas/recipes';
+import { recipeResponseSchema, type RecipePatchRequest } from '../../src/api/schemas/recipes';
 import { recipeDurationBoundaryCases } from '../../src/test-data/mealie/recipe-duration-boundary-cases';
+import type { ValidationErrorExpectation } from '../../src/test-data/mealie/recipe-error-cases';
 
-const baselineRecipeData = {
+function expectValidationErrors(body: unknown, expectedErrors: ValidationErrorExpectation[]) {
+  const errors = validationErrorResponseSchema.parse(body).detail;
+  expect(errors).toHaveLength(expectedErrors.length);
+  expect(errors).toEqual(
+    expect.arrayContaining(expectedErrors.map(error => expect.objectContaining(error))),
+  );
+}
+
+const baselineRecipeData: Omit<RecipePatchRequest, 'name'> = {
   description: 'A populated recipe for instruction duration boundaries.',
   recipeServings: 2,
   recipeYieldQuantity: 2,
@@ -25,12 +34,12 @@ const baselineRecipeData = {
 test.describe('Recipe instruction duration boundaries', () => {
   for (const boundaryCase of recipeDurationBoundaryCases) {
     test(boundaryCase.name, async ({ mealieApi }) => {
-      const { recipeId, expectedRecipe } = await createInitialRecipe(
+      const { recipeId, initialRecipe } = await createInitialRecipe(
         'TC_recipe_duration_boundary',
         mealieApi,
         baselineRecipeData,
       );
-      const baseline = { ...baselineRecipeData, name: expectedRecipe.name };
+      const baseline = comparableRecipe(initialRecipe);
       const patchResponse = await mealieApi.patchRecipeRaw(
         recipeId,
         {
@@ -57,11 +66,7 @@ test.describe('Recipe instruction duration boundaries', () => {
         expect(patchedRecipe.id).toBe(recipeId);
         expect(comparableRecipe(patchedRecipe)).toEqual(expectedState);
       } else {
-        const validationError = validationErrorResponseSchema.parse(patchResponse.body);
-        expect(validationError.detail).toHaveLength(1);
-        expect(validationError.detail).toEqual(
-          expect.arrayContaining([expect.objectContaining(boundaryCase.expectedError)]),
-        );
+        expectValidationErrors(patchResponse.body, [boundaryCase.expectedError]);
       }
 
       const getResponse = await mealieApi.getRecipe(recipeId);

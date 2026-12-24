@@ -43,6 +43,7 @@ test.describe('Shopping list recipe ingredient totals', () => {
 
       const recipeId = mealieApi.getCreatedRecipeId(createResponse.body);
       const units = { cup, pint };
+      expect(shoppingCase.ingredients).toHaveLength(2);
       const sectionNames = ['Main', 'Sauce'];
       const recipeIngredients = shoppingCase.ingredients.flatMap((ingredient, index) => [
         { title: sectionNames[index], quantity: 0 },
@@ -51,10 +52,12 @@ test.describe('Shopping list recipe ingredient totals', () => {
 
       const patchResponse = await mealieApi.patchRecipe(recipeId, { recipeIngredient: recipeIngredients });
       expect(patchResponse.status).toBe(200);
+      expect(patchResponse.headers['content-type']).toContain('application/json');
       expect(recipeResponseSchema.parse(patchResponse.body).id).toBe(recipeId);
 
       const recipeResponse = await mealieApi.getRecipe(recipeId);
       expect(recipeResponse.status).toBe(200);
+      expect(recipeResponse.headers['content-type']).toContain('application/json');
       const recipe = recipeResponseSchema.parse(recipeResponse.body);
       expect(recipe.id).toBe(recipeId);
 
@@ -84,13 +87,18 @@ test.describe('Shopping list recipe ingredient totals', () => {
         recipeIngredients: savedIngredients,
       }]);
       expect(addResponse.status).toBe(200);
+      expect(addResponse.headers['content-type']).toContain('application/json');
       expect(shoppingListResponseSchema.parse(addResponse.body).id).toBe(list.id);
 
       const savedListResponse = await mealieApi.getShoppingList(list.id);
       expect(savedListResponse.status).toBe(200);
+      expect(savedListResponse.headers['content-type']).toContain('application/json');
       const savedList = shoppingListResponseSchema.parse(savedListResponse.body);
       expect(savedList.id).toBe(list.id);
       expect(savedList.listItems).toHaveLength(1);
+      expect(savedList.recipeReferences).toEqual(
+        expect.arrayContaining([expect.objectContaining({ recipeId })]),
+      );
 
       const [item] = savedList.listItems;
       expect(item.foodId).toBe(food.id);

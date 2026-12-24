@@ -50,18 +50,22 @@ test.describe('Recipe API smoke check', () => {
     const patchResponse = await mealieApi.patchRecipe(createdId, recipe);
     expect(patchResponse.status).toBe(200);
     expect(patchResponse.headers['content-type']).toContain('application/json');
-    expect(recipeResponseSchema.parse(patchResponse.body)).toMatchObject({
-      ...recipe,
-      slug: createdSlug,
-    });
+    const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
+    expect(patchedRecipe.id).toBe(createdId);
+    expect(patchedRecipe.slug).toBe(createdSlug);
+    expect(patchedRecipe).toMatchObject({ ...recipe });
 
     const getResponse = await mealieApi.getRecipe(createdId);
     expect(getResponse.status).toBe(200);
     expect(getResponse.headers['content-type']).toContain('application/json');
-    expect(recipeResponseSchema.parse(getResponse.body)).toMatchObject({ ...recipe });
+    const retrievedRecipe = recipeResponseSchema.parse(getResponse.body);
+    expect(retrievedRecipe.id).toBe(createdId);
+    expect(retrievedRecipe.slug).toBe(createdSlug);
+    expect(retrievedRecipe).toMatchObject({ ...recipe });
 
     const deleteResponse = await mealieApi.deleteRecipe(createdId);
     expect(deleteResponse.status).toBe(200);
+    expect(deleteResponse.headers['content-type']).toContain('application/json');
     expect(recipeResponseSchema.parse(deleteResponse.body).id).toBe(createdId);
 
     const getDeletedResponse = await mealieApi.getRecipe(createdId, {
@@ -69,14 +73,8 @@ test.describe('Recipe API smoke check', () => {
       headers: { 'Accept-Language': 'en-US' },
     });
     expect(getDeletedResponse.status).toBe(404);
-    const notFoundError = objectDetailErrorSchema.safeParse(getDeletedResponse.body);
-    if (!notFoundError.success) {
-      throw new Error('Expected a recipe not-found error response');
-    }
-    expect(notFoundError.data.detail.error).toBe(true);
-    expect(
-      notFoundError.data.detail.message === 'No Entry Found',
-      'Expected the recipe not-found error message',
-    ).toBe(true);
+    const notFoundError = objectDetailErrorSchema.parse(getDeletedResponse.body);
+    expect(notFoundError.detail.error).toBe(true);
+    expect(notFoundError.detail.message).toBe('No Entry Found');
   });
 });

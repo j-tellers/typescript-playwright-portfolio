@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { request as apiRequest } from '@playwright/test';
 import { expect, test } from '../../src/fixtures/auth.fixture';
-import { mealieBaseUrl } from '../../src/config/config';
 import { MealieHttpClient } from '../../src/api/clients/mealie-api-client';
 import {
   deleteTokenResponseSchema,
@@ -131,13 +130,15 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
   const tokenName = `test-token-${randomUUID()}`;
 
   const createTokenResponse = await mealieApi.createApiToken({ name: tokenName });
-  const tokenId = longLivedTokenResponseSchema.pick({ id: true }).parse(createTokenResponse.body).id;
+  const parsedTokenId = longLivedTokenResponseSchema.pick({ id: true }).safeParse(createTokenResponse.body);
+  let tokenId: number | null = parsedTokenId.success ? parsedTokenId.data.id : null;
   let tokenRevoked = false;
 
   // Attempt cleanup if an assertion fails before normal revocation completes.
   try {
     expect(createTokenResponse.status).toBe(201);
     const createdToken = longLivedTokenResponseSchema.parse(createTokenResponse.body);
+    tokenId = createdToken.id;
 
     // GET /api/users/self: Send only the long-lived bearer from a fresh context
     // and verify that it authenticates as the token owner.
@@ -194,7 +195,7 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
       await verifyContext.dispose();
     }
   } finally {
-    if (!tokenRevoked) {
+    if (!tokenRevoked && tokenId !== null) {
       // DELETE /api/users/api-tokens/{token_id}: Retry revocation if the normal delete did not complete.
       const teardownResponse = await mealieApi.deleteApiToken(tokenId, { throwOnError: false });
       if (teardownResponse.status === 200) {
@@ -209,7 +210,7 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
 
 // Distinguishes an invalid bearer from a missing credential by sending a
 // synthetic token in a context with no cookies or default authorization.
-test('rejects a request with an invalid bearer token', async () => {
+test('rejects a request with an invalid bearer token', async ({ mealieBaseUrl }) => {
   const invalidToken = 'invalid-token';
   const invalidBearerContext = await apiRequest.newContext();
   try {
@@ -282,15 +283,9 @@ test('denies food creation by a non-admin user without persisting it', async ({ 
   });
   mealieApi.trackCreatedFood(postFoodResponse);
   expect(postFoodResponse.status).toBe(403);
-  const permissionError = objectDetailErrorSchema.safeParse(postFoodResponse.body);
-  if (!permissionError.success) {
-    throw new Error('Expected a food permission error response');
-  }
-  expect(permissionError.data.detail.error).toBe(true);
-  expect(
-    permissionError.data.detail.message === 'You do not have permission to perform this action',
-    'Expected the food permission error message',
-  ).toBe(true);
+  const permissionError = objectDetailErrorSchema.parse(postFoodResponse.body);
+  expect(permissionError.detail.error).toBe(true);
+  expect(permissionError.detail.message).toBe('You do not have permission to perform this action');
 
   const newFoodSearchRequest: FoodListParams = { search: newFoodRequest.name, page: 1 };
 

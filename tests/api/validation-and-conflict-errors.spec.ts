@@ -153,6 +153,7 @@ test.describe('Duplicate user creation errors', () => {
         email: user.email.replace('@', `-${suffix}@`),
       }));
 
+      // Registration always uses a fresh invite token from createRegisteredUser, not any case fixture token.
       const { id: existingUserId } = await createRegisteredUser(mealieApi, existingUser);
       const getUserBeforeResponse = await mealieApi.getUser(existingUserId);
       expect(getUserBeforeResponse.status).toBe(200);
@@ -170,10 +171,7 @@ test.describe('Duplicate user creation errors', () => {
       expect(createUserResponse.status).toBe(duplicateUserCase.expectedStatus);
       expect(createUserResponse.headers['content-type']).toContain(duplicateUserCase.expectedContentType);
       const conflictError = messageDetailErrorSchema.parse(createUserResponse.body);
-      expect(
-        conflictError.detail.message === duplicateUserCase.expectedMessage,
-        `Expected ${duplicateUserCase.name} message`,
-      ).toBe(true);
+      expect(conflictError.detail.message).toBe(duplicateUserCase.expectedMessage);
 
       const getUserAfterResponse = await mealieApi.getUser(existingUserId);
       expect(getUserAfterResponse.status).toBe(200);

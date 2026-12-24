@@ -38,7 +38,7 @@ function checkPaginationLinks(
 // Checks a uniquely scoped, ordered recipe collection across all three pages,
 // including pagination guides, the complete result set, and exclusion of a control.
 test('returns matching recipes across ordered pages and excludes non-matches', async ({ mealieApi, baseURL }) => {
-  const returnedRecipes = [];
+  const returnedRecipes: Array<[string, string, string]> = [];
 
   // Scope the filter to this test's recipes, even when other tests run in parallel.
   const searchMarker = `search-${randomUUID()}`;
@@ -75,10 +75,11 @@ test('returns matching recipes across ordered pages and excludes non-matches', a
     total: 5,
     total_pages: 3,
     items: [
-      { name: `${createdRecipes[0].name}` },
-      { name: `${createdRecipes[1].name}` },
+      { name: createdRecipes[0].name },
+      { name: createdRecipes[1].name },
     ],
   });
+  expect(firstSearchData.items).toHaveLength(2);
 
   checkPaginationLinks(firstSearchData, baseURL, 2, null);
 
@@ -97,10 +98,11 @@ test('returns matching recipes across ordered pages and excludes non-matches', a
     total: 5,
     total_pages: 3,
     items: [
-      { name: `${createdRecipes[2].name}` },
-      { name: `${createdRecipes[3].name}` },
+      { name: createdRecipes[2].name },
+      { name: createdRecipes[3].name },
     ],
   });
+  expect(secondSearchData.items).toHaveLength(2);
 
   checkPaginationLinks(secondSearchData, baseURL, 3, 1);
 
@@ -119,9 +121,10 @@ test('returns matching recipes across ordered pages and excludes non-matches', a
     total: 5,
     total_pages: 3,
     items: [
-      { name: `${createdRecipes[4].name}` },
+      { name: createdRecipes[4].name },
     ],
   });
+  expect(thirdSearchData.items).toHaveLength(1);
 
   checkPaginationLinks(thirdSearchData, baseURL, null, 2);
 

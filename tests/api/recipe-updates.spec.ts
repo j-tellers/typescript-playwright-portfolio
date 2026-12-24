@@ -60,10 +60,11 @@ test.describe('Recipe API workflows', () => {
     expect(getResponse.status).toBe(200);
     expect(getResponse.headers['content-type']).toContain('application/json');
 
-    const updatedRecipe = recipeResponseSchema.parse(getResponse.body);
-    expect(updatedRecipe).toMatchObject({
+    const persistedPatchedRecipe = recipeResponseSchema.parse(getResponse.body);
+    expect(persistedPatchedRecipe.id).toBe(initialRecipe.id);
+    expect(persistedPatchedRecipe.slug).toBe(initialRecipe.slug);
+    expect(persistedPatchedRecipe).toMatchObject({
       ...expectedRecipe,
-      id: initialRecipe.id,
       description: recipePatch.description,
       prepTimeSeconds: recipePatch.prepTimeSeconds,
       totalTimeSeconds: recipePatch.totalTimeSeconds,
@@ -136,6 +137,7 @@ test.describe('Recipe API workflows', () => {
     expect(patchResponse.headers['content-type']).toContain('application/json');
 
     const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
+    expect(patchedRecipe.id).toBe(recipeId);
     expect(patchedRecipe.slug).not.toBe(initialRecipe.slug);
 
     const getResponse = await mealieApi.getRecipe(recipeId);
@@ -185,6 +187,8 @@ test.describe('Recipe API workflows', () => {
     expect(patchResponse.status).toBe(200);
     expect(patchResponse.headers['content-type']).toContain('application/json');
     const patchedRecipe = recipeResponseSchema.parse(patchResponse.body);
+    expect(patchedRecipe.recipeIngredient).toHaveLength(collectionRecipePatch.recipeIngredient.length);
+    expect(patchedRecipe.recipeInstructions).toHaveLength(collectionRecipePatch.recipeInstructions.length);
     expect(patchedRecipe).toMatchObject({
       id: initialRecipe.id,
       ...collectionRecipePatch,
@@ -195,6 +199,8 @@ test.describe('Recipe API workflows', () => {
     expect(getResponse.headers['content-type']).toContain('application/json');
 
     const revisedRecipe = recipeResponseSchema.parse(getResponse.body);
+    expect(revisedRecipe.recipeIngredient).toHaveLength(collectionRecipePatch.recipeIngredient.length);
+    expect(revisedRecipe.recipeInstructions).toHaveLength(collectionRecipePatch.recipeInstructions.length);
     expect(revisedRecipe).toMatchObject({
       id: initialRecipe.id,
       recipeIngredient: collectionRecipePatch.recipeIngredient,
