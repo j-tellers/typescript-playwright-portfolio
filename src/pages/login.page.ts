@@ -16,10 +16,10 @@ export class LoginPage extends BasePage {
   }
 
   async isLoginVisible(): Promise<boolean> {
-    return await this.loginButton.isVisible();
+    return this.loginButton.isVisible();
   }
 
-  async login(username: string, password: string) {
+  async login(username: string, password: string): Promise<HomePage> {
     await this.usernameInput.fill(username);
     await this.passwordInput.fill(password);
     await this.loginButton.click();
