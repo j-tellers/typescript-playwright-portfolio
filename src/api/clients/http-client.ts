@@ -160,7 +160,8 @@ export class HttpClient {
     }
 
     const responseHeaders = res.headers();
-    const isJson = (responseHeaders['content-type'] ?? '').includes('application/json');
+    const contentType = (responseHeaders['content-type'] ?? '').toLowerCase();
+    const isJson = contentType.includes('application/json');
     let parsed: unknown = raw;
     if (isJson && raw.length > 0) {
       try {

@@ -185,7 +185,8 @@ export class MealieHttpClient extends HttpClient {
       typeof body !== 'object' ||
       body === null ||
       !('token' in body) ||
-      typeof body.token !== 'string'
+      typeof body.token !== 'string' ||
+      !body.token
     ) {
       throw new Error('Invite token creation did not return a token.');
     }
