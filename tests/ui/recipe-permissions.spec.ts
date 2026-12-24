@@ -54,6 +54,7 @@ test('restricts locked recipe editing to the owner, then allows member edits aft
   const lockResponse = await mealieApi.patchRecipe(createdRecipe.id, {
     settings: { ...recipe.settings, locked: true },
   });
+  expect(lockResponse.status).toBe(200);
   expect(recipeResponseSchema.pick({ settings: true }).parse(lockResponse.body).settings.locked).toBe(true);
 
   // The separate member context isolates its session and is closed even if the workflow fails.

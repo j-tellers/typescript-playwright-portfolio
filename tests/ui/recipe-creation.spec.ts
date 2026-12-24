@@ -29,7 +29,9 @@ test.describe('Recipe creation workflows', () => {
         const foodName = foodNames.get(ingredient.foodName);
         const unitName = unitNames.get(ingredient.unitName);
         if (!foodName || !unitName) {
-          throw new Error(`Missing API-created ingredient data for "${ingredient.foodName}".`);
+          throw new Error(
+            `Missing API-created ingredient data for food "${ingredient.foodName}" or unit "${ingredient.unitName}".`,
+          );
         }
         return { ...ingredient, foodName, unitName };
       });

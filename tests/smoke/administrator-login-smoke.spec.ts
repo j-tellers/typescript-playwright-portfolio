@@ -7,11 +7,10 @@ test(
     // Global setup verifies the administrator account; login() waits for the home page to be ready.
     await page.goto(mealieBaseUrl);
 
-    const username = mealieCredentials.username;
-    const password = mealieCredentials.password;
+    const { username, password } = mealieCredentials;
 
     const loginPage = new LoginPage(page);
-    await expect.poll(() => loginPage.isLoginVisible()).toBe(true);
+    await expect(loginPage.loginButton).toBeVisible();
 
     await loginPage.login(username, password);
   },
