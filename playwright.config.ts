@@ -31,13 +31,13 @@ export default defineConfig({
     },
     {
       name: 'ui-firefox',
-      testMatch: uiTests,
+      testMatch: [uiTests, uiSmokeTests],
       use: { ...uiArtifacts, browserName: 'firefox' },
       workers: 1,
     },
     {
       name: 'ui-webkit',
-      testMatch: uiTests,
+      testMatch: [uiTests, uiSmokeTests],
       use: { ...uiArtifacts, browserName: 'webkit' },
       workers: 1,
     },
