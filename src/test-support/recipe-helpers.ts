@@ -4,17 +4,49 @@ import type { z } from 'zod';
 import { recipeResponseSchema, type RecipePatchRequest } from '../api/schemas/recipes';
 import type { TrackedMealieHttpClient } from '../api/clients/tracked-mealie-api-client';
 
+type Recipe = z.infer<typeof recipeResponseSchema>;
+type RecipePatchData = Omit<RecipePatchRequest, 'name'>;
+type ComparableIngredient = Pick<Recipe['recipeIngredient'][number], 'quantity' | 'note'>;
+type ComparableInstruction = Pick<Recipe['recipeInstructions'][number], 'text' | 'durationSeconds'>;
+
 export type RecipeInput = {
   name: string;
-  data: Omit<RecipePatchRequest, 'name'>;
+  data: RecipePatchData;
+};
+
+export type CreatedRecipe = {
+  id: string;
+  slug: string;
+  name: string;
+};
+
+export type ComparableRecipe = Pick<
+  Recipe,
+  | 'name'
+  | 'description'
+  | 'recipeServings'
+  | 'recipeYieldQuantity'
+  | 'recipeYield'
+  | 'prepTimeSeconds'
+  | 'performTimeSeconds'
+  | 'totalTimeSeconds'
+> & {
+  recipeIngredient: ComparableIngredient[];
+  recipeInstructions: ComparableInstruction[];
+};
+
+export type CreateInitialRecipeResult = {
+  recipeId: string;
+  expectedRecipe: RecipePatchData & Pick<CreatedRecipe, 'name'>;
+  initialRecipe: Recipe;
 };
 
 export async function createRecipes(
   mealieApi: TrackedMealieHttpClient,
   input: RecipeInput | RecipeInput[],
-): Promise<{ id: string; slug: string; name: string }[]> {
+): Promise<CreatedRecipe[]> {
   const recipes = Array.isArray(input) ? input : [input];
-  const createdRecipes: { id: string; slug: string; name: string }[] = [];
+  const createdRecipes: CreatedRecipe[] = [];
 
   for (const recipe of recipes) {
     const name = `${recipe.name} ${randomUUID()}`;
@@ -35,7 +67,7 @@ export async function createRecipes(
 }
 
 // Compare the values used by the error tests, not generated IDs or timestamps.
-export function comparableRecipe(recipe: z.infer<typeof recipeResponseSchema>) {
+export function comparableRecipe(recipe: Recipe): ComparableRecipe {
   return {
     name: recipe.name,
     description: recipe.description,
@@ -53,8 +85,8 @@ export function comparableRecipe(recipe: z.infer<typeof recipeResponseSchema>) {
 export async function createInitialRecipe(
   recipeNamePrefix: string,
   mealieApi: TrackedMealieHttpClient,
-  initialRecipeData: Omit<RecipePatchRequest, 'name'>,
-) {
+  initialRecipeData: RecipePatchData,
+): Promise<CreateInitialRecipeResult> {
   const [{ id: recipeId, name }] = await createRecipes(mealieApi, { name: recipeNamePrefix, data: initialRecipeData });
   const initialRecipeResponse = await mealieApi.getRecipe(recipeId);
   expect(initialRecipeResponse.status).toBe(200);
