@@ -34,6 +34,7 @@ catch {
 }
 $healthUrl = "$env:MEALIE_BASE_URL/api/app/about"
 $expectedPort = "127.0.0.1:$env:MEALIE_HOST_PORT"
+$composeArguments = @('compose', '-p', $mealieComposeProject, '-f', $composeFile)
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     $runDetails.startupStatus = 'docker-not-found'
@@ -92,10 +93,27 @@ else {
             exit 1
         }
 
-        $localImage = $localImages | Where-Object {
-            $_ -match '^ghcr\.io/mealie-recipes/mealie:v[0-9]+\.[0-9]+\.[0-9]+$'
-        } | Select-Object -First 1
-        if (-not $localImage) {
+        $stableLocalImages = $localImages | ForEach-Object {
+            $candidateImage = [string]$_
+            $stableTagMatch = [regex]::Match($candidateImage, '^ghcr\.io/mealie-recipes/mealie:v(?<major>[0-9]+)\.(?<minor>[0-9]+)\.(?<patch>[0-9]+)$')
+            if ($stableTagMatch.Success) {
+                [pscustomobject]@{
+                    image = $candidateImage
+                    major = [int]$stableTagMatch.Groups['major'].Value
+                    minor = [int]$stableTagMatch.Groups['minor'].Value
+                    patch = [int]$stableTagMatch.Groups['patch'].Value
+                }
+            }
+        }
+
+        $localImage = $stableLocalImages |
+            Sort-Object -Property @(
+                @{ Expression = 'major'; Descending = $true },
+                @{ Expression = 'minor'; Descending = $true },
+                @{ Expression = 'patch'; Descending = $true }
+            ) |
+            Select-Object -First 1 -ExpandProperty image
+        if ([string]::IsNullOrWhiteSpace($localImage)) {
             $runDetails.startupStatus = 'no-local-stable-image'
             Write-RunDetails
             Write-Error 'No local stable Mealie image is available. Restore registry access and try again.'
@@ -110,7 +128,7 @@ else {
     }
 }
 
-& docker compose -p $mealieComposeProject -f $composeFile up -d --pull never mealie
+& docker @composeArguments up -d --pull never mealie
 if ($LASTEXITCODE -ne 0) {
     $runDetails.startupStatus = 'container-start-failed'
     Write-RunDetails
@@ -118,15 +136,30 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-$containerId = & docker compose -p $mealieComposeProject -f $composeFile ps -q mealie
-if ($LASTEXITCODE -ne 0 -or -not $containerId) {
+$containerIdOutput = @(& docker @composeArguments ps -q mealie)
+if ($LASTEXITCODE -ne 0 -or $containerIdOutput.Count -eq 0) {
     $runDetails.startupStatus = 'container-id-unavailable'
     Write-RunDetails
     Write-Error 'Could not identify the running Mealie container.'
     exit 1
 }
-$imageId = & docker inspect --format '{{.Image}}' $containerId
-if ($LASTEXITCODE -ne 0 -or -not $imageId) {
+$containerId = $containerIdOutput[0].Trim()
+if ([string]::IsNullOrWhiteSpace($containerId)) {
+    $runDetails.startupStatus = 'container-id-unavailable'
+    Write-RunDetails
+    Write-Error 'Could not identify the running Mealie container.'
+    exit 1
+}
+
+$imageIdOutput = @(& docker inspect --format '{{.Image}}' $containerId)
+if ($LASTEXITCODE -ne 0 -or $imageIdOutput.Count -eq 0) {
+    $runDetails.startupStatus = 'image-id-unavailable'
+    Write-RunDetails
+    Write-Error 'Could not identify the Mealie image used by the container.'
+    exit 1
+}
+$imageId = $imageIdOutput[0].Trim()
+if ([string]::IsNullOrWhiteSpace($imageId)) {
     $runDetails.startupStatus = 'image-id-unavailable'
     Write-RunDetails
     Write-Error 'Could not identify the Mealie image used by the container.'
@@ -183,7 +216,7 @@ else {
 }
 Write-RunDetails
 
-$publishedPort = @(& docker compose -p $mealieComposeProject -f $composeFile port mealie 9000)
+$publishedPort = @(& docker @composeArguments port mealie 9000)
 if ($LASTEXITCODE -ne 0 -or $publishedPort.Count -ne 1 -or $publishedPort[0].Trim() -ne $expectedPort) {
     $runDetails.startupStatus = 'port-mapping-invalid'
     Write-RunDetails
@@ -217,7 +250,7 @@ while ($timer.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
     }
 }
 
-$serviceStatus = @(& docker compose -p $mealieComposeProject -f $composeFile ps --format '{{.Name}}: {{.State}} ({{.Status}})' mealie)
+$serviceStatus = @(& docker @composeArguments ps --format '{{.Name}}: {{.State}} ({{.Status}})' mealie)
 if ($LASTEXITCODE -ne 0 -or $serviceStatus.Count -eq 0) {
     $serviceStatus = @('Service status unavailable; check Docker Compose.')
 }
