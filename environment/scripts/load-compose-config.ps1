@@ -1,4 +1,5 @@
-$configFile = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'src\config\config.ts'
+$repositoryRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$configFile = Join-Path $repositoryRoot 'src\config\config.ts'
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     throw 'Node.js was not found. Install the version specified in .nvmrc and make sure node is on PATH.'
@@ -9,10 +10,19 @@ if ($LASTEXITCODE -ne 0 -or -not $configJson) {
 }
 
 $config = $configJson | ConvertFrom-Json -ErrorAction Stop
-if (-not $config.mealieBaseUrl -or -not $config.mealieComposeProject) {
+if (
+    [string]::IsNullOrWhiteSpace([string]$config.mealieBaseUrl) -or
+    [string]::IsNullOrWhiteSpace([string]$config.mealieComposeProject)
+) {
     throw 'Mealie configuration must include a base URL and Compose project name.'
 }
 
-$mealieComposeProject = $config.mealieComposeProject
-$env:MEALIE_BASE_URL = $config.mealieBaseUrl
-$env:MEALIE_HOST_PORT = ([Uri]$env:MEALIE_BASE_URL).Port.ToString()
+$baseUrl = [string]$config.mealieBaseUrl
+$parsedBaseUrl = $null
+if (-not [Uri]::TryCreate($baseUrl, [UriKind]::Absolute, [ref]$parsedBaseUrl)) {
+    throw 'Mealie base URL in src\config\config.ts must be a valid absolute URL.'
+}
+
+$mealieComposeProject = [string]$config.mealieComposeProject
+$env:MEALIE_BASE_URL = $baseUrl
+$env:MEALIE_HOST_PORT = $parsedBaseUrl.Port.ToString()
