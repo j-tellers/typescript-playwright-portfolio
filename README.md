@@ -71,3 +71,9 @@ npx playwright show-report test-reports
 The **Playwright Test Suite** workflow runs on pushes to `main` and manual dispatch, using the latest stable Mealie image. A scheduled workflow tests the Mealie nightly image.
 
 CI type-checks the project and runs the API and UI suites, continuing to UI tests if API tests fail. Workflow runs provide image and startup details and a combined HTML report when available.
+
+## Found bugs
+
+| Bug report | Summary | Test |
+| --- | --- | --- |
+| [Mealie issue #9567: incorrect shopping-list totals for repeated ingredients](https://github.com/mealie-recipes/mealie/issues/9567) | The same ingredient in different units produces an incorrect total when added to a shopping list. | [Shopping-list totals test](tests/api/shopping-list-totals.spec.ts) |
