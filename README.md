@@ -70,7 +70,7 @@ npx playwright show-report test-reports
 
 The **Playwright Test Suite** workflow runs on pushes to `main` and manual dispatch, using the latest stable Mealie image. A scheduled workflow tests the Mealie nightly image.
 
-CI type-checks the project and runs the API and UI suites, continuing to UI tests if API tests fail. Workflow runs provide image and startup details and a combined HTML report when available.
+CI type-checks the project, then runs the API and UI suites together in one Playwright run with two workers. UI tests run in parallel with each other and with API tests, across Chromium, Firefox, and WebKit, against one shared Mealie instance; each test owns and cleans up its data. Workflow runs provide image and startup details and an HTML report when available.
 
 ## Found bugs
 
