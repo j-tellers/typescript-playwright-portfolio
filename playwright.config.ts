@@ -27,19 +27,16 @@ export default defineConfig({
       name: 'ui-chromium',
       testMatch: [uiTests, uiSmokeTests],
       use: { ...uiArtifacts, browserName: 'chromium' },
-      workers: 1,
     },
     {
       name: 'ui-firefox',
       testMatch: [uiTests, uiSmokeTests],
       use: { ...uiArtifacts, browserName: 'firefox' },
-      workers: 1,
     },
     {
       name: 'ui-webkit',
       testMatch: [uiTests, uiSmokeTests],
       use: { ...uiArtifacts, browserName: 'webkit' },
-      workers: 1,
     },
   ],
   use: {

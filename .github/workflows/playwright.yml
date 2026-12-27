@@ -49,46 +49,26 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
 
-      - name: Run API tests
-        id: api
+      - name: Run Playwright tests
+        id: tests
         env:
-          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.temp }}/api-blob/report.zip
-        run: npm run test:api -- --retries=1 --reporter=list,blob
-
-      - name: Run UI tests
-        id: ui
-        if: ${{ !cancelled() && (steps.api.outcome == 'success' || steps.api.outcome == 'failure') }}
-        env:
-          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.temp }}/ui-blob/report.zip
-        run: npm run test:ui -- --retries=1 --reporter=list,blob
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.temp }}/blob/report.zip
+        # One run shares a single Mealie instance; the CI worker count is set in playwright.config.ts.
+        run: npm run test:all -- --retries=1 --reporter=list,blob
 
       - name: Merge Playwright reports
         id: merge
-        if: ${{ !cancelled() && (steps.ui.outcome == 'success' || steps.ui.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: test-reports
           PLAYWRIGHT_HTML_OPEN: never
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-results.json
         run: |
-          mkdir -p "$RUNNER_TEMP/merged-blobs"
-          missing=0
-          found=0
-          for suite in api ui; do
-            if [ -f "$RUNNER_TEMP/$suite-blob/report.zip" ]; then
-              cp "$RUNNER_TEMP/$suite-blob/report.zip" "$RUNNER_TEMP/merged-blobs/$suite.zip"
-              found=$((found + 1))
-            else
-              echo "::error::The $suite Playwright report is missing."
-              missing=1
-            fi
-          done
-          if [ "$found" -eq 0 ]; then
+          if [ ! -f "$RUNNER_TEMP/blob/report.zip" ]; then
+            echo "::error::The Playwright report is missing."
             exit 1
           fi
-          npx playwright merge-reports --reporter=html,json "$RUNNER_TEMP/merged-blobs"
-          if [ "$missing" -ne 0 ]; then
-            exit 1
-          fi
+          npx playwright merge-reports --reporter=html,json "$RUNNER_TEMP/blob"
 
           if [ -f "test-results/mealie-run.json" ]; then
             cp "test-results/mealie-run.json" "test-reports/mealie-run.json"
@@ -118,8 +98,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           TYPECHECK_OUTCOME: ${{ steps.typecheck.outcome }}
-          API_OUTCOME: ${{ steps.api.outcome }}
-          UI_OUTCOME: ${{ steps.ui.outcome }}
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
           MERGE_OUTCOME: ${{ steps.merge.outcome }}
           REPORT_URL: ${{ steps.report.outputs.artifact-url }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/playwright-results.json
@@ -128,8 +107,7 @@ jobs:
           {
             echo "## CI results"
             echo "- Type-check: ${TYPECHECK_OUTCOME:-not run}"
-            echo "- API tests: ${API_OUTCOME:-not run}"
-            echo "- UI tests: ${UI_OUTCOME:-not run}"
+            echo "- Playwright tests: ${TESTS_OUTCOME:-not run}"
             echo "- Report merge: ${MERGE_OUTCOME:-not run}"
           } >> "$GITHUB_STEP_SUMMARY"
 
