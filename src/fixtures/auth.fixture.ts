@@ -67,7 +67,7 @@ type AuthFixtures = {
 };
 
 type AuthWorkerFixtures = {
-  mealieAuth: { context: APIRequestContext; token: string; credentials: typeof defaultCredentials };
+  mealieAuth: { context: APIRequestContext; token: string };
   mealieCredentials: typeof defaultCredentials;
 };
 
@@ -84,7 +84,7 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
     const context = await request.newContext();
     try {
       const token = await authenticate(context, mealieBaseUrl);
-      await use({ context, token, credentials: defaultCredentials });
+      await use({ context, token });
     } finally {
       await context.dispose();
     }
@@ -119,8 +119,8 @@ export const test = baseTest.extend<AuthFixtures, AuthWorkerFixtures>({
       }
     }
   },
-  mealieCredentials: [async ({ mealieAuth }, use) => {
-    await use(mealieAuth.credentials);
+  mealieCredentials: [async ({}, use) => {
+    await use(defaultCredentials);
   }, { scope: 'worker' }],
 });
 
