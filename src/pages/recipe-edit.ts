@@ -23,7 +23,6 @@ export class RecipeEditPage extends BasePage {
   private readonly recipeNameField: Locator;
   private readonly duplicateRecipeMessage: Locator;
   private readonly missingRecipeNameMessage: Locator;
-  private readonly instructionsForm: Locator;
   private readonly instructionRows: Locator;
 
   static async attach(page: Page): Promise<RecipeEditPage> {
@@ -37,15 +36,19 @@ export class RecipeEditPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
+
     this.recipeNameInput = this.page.getByRole('textbox', { name: 'Recipe Name' });
     this.servingsInput = this.page.getByRole('textbox', { name: 'Servings' });
+
     this.cookTimeInputHour = this.timeInput('Cook Time', 'hr');
     this.prepTimeInputHour = this.timeInput('Prep Time', 'hr');
     this.totalTimeInputHour = this.timeInput('Total Time', 'hr');
     this.cookTimeInputMinute = this.timeInput('Cook Time', 'min');
     this.prepTimeInputMinute = this.timeInput('Prep Time', 'min');
     this.totalTimeInputMinute = this.timeInput('Total Time', 'min');
+
     this.descriptionInput = this.page.getByRole('textbox', { name: 'Description' });
+
     this.settingsButton = this.page.getByRole('button', { name: 'Settings' });
     this.lockedCheckbox = this.page.getByRole('checkbox', { name: 'Locked' });
 
@@ -53,36 +56,47 @@ export class RecipeEditPage extends BasePage {
       .getByRole('heading', { name: 'Ingredients', exact: true })
       .locator('..')
       .locator('..');
+
     this.addIngredientButton = ingredientsSection.getByRole('button', { name: 'Add', exact: true });
+
     // Ingredient rows don't have labels, so use their layout classes.
     this.ingredientRows = ingredientsSection.locator('div.d-flex.pt-2.align-center');
 
     // The form has no accessible name, so use its heading.
-    this.instructionsForm = this.page.locator('form').filter({
+    const instructionsForm = this.page.locator('form').filter({
       has: this.page.getByRole('heading', { name: 'Instructions', exact: true }),
     });
+
     // Instruction rows have no list role.
-    this.instructionRows = this.instructionsForm.locator('.list-group-item');
+    this.instructionRows = instructionsForm.locator('.list-group-item');
+
     // The Add button is next to the form, not inside it.
-    this.addInstructionButton = this.instructionsForm
+    this.addInstructionButton = instructionsForm
       .locator('+ div')
       .getByRole('button', { name: 'Add', exact: true });
+
     this.saveRecipeButton = this.page.getByRole('button', { name: 'Save', exact: true });
+
     this.requiredNameInput = this.page.getByRole('textbox', {
       name: 'Recipe Name',
       description: 'This Field is Required',
     });
+
     const recipeNameContainer = this.page
       .locator('.v-input')
       .filter({ has: this.recipeNameInput });
+
     // The error styling is on the field, not the input.
     this.recipeNameField = recipeNameContainer.locator('.v-field');
+
     this.requiredNameMessage = recipeNameContainer
       .getByRole('alert')
       .getByText('This Field is Required', { exact: true });
+
     this.duplicateRecipeMessage = this.page.getByRole('status').filter({
       hasText: 'Recipe already exists',
     });
+
     this.missingRecipeNameMessage = this.page.getByRole('status').filter({
       hasText: 'Recipe name is required.',
     });
@@ -166,6 +180,7 @@ export class RecipeEditPage extends BasePage {
     await this.settingsButton.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await this.settingsButton.click();
     await expect(this.lockedCheckbox).toBeChecked();
+
     // A pointer click makes Firefox scroll mid-animation, which closes the menu; the keyboard does not.
     await this.lockedCheckbox.press('Space');
     await expect(this.lockedCheckbox).not.toBeChecked();
@@ -175,6 +190,7 @@ export class RecipeEditPage extends BasePage {
     const rowCount = await this.ingredientRows.count();
     await this.addIngredientButton.click();
     await expect(this.ingredientRows).toHaveCount(rowCount + 1);
+
     return this.ingredientRows.nth(rowCount);
   }
 
@@ -189,6 +205,7 @@ export class RecipeEditPage extends BasePage {
   ): Promise<void> {
     await dropdown.click();
     await dropdown.fill(value);
+
     const option = this.page.getByRole('option', { name: value, exact: true });
     await expect(option).toBeVisible();
     await dropdown.press('Enter');
@@ -225,6 +242,7 @@ export class RecipeEditPage extends BasePage {
     await this.setIngredientQuantity(row, ingredient.quantity);
     await this.selectIngredientUnit(row, ingredient.unitName);
     await this.selectIngredientFood(row, ingredient.foodName);
+
     if (ingredient.note) {
       await this.setIngredientNote(row, ingredient.note);
     }
