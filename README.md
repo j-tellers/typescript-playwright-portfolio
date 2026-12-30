@@ -21,9 +21,10 @@ API response-contract checks use Zod schemas to validate selected live responses
 
 ## Setup
 
+These local setup instructions use Windows and PowerShell.
+
 Prerequisites:
 
-- Windows (the commands below use PowerShell).
 - Node.js 24.20.0 (see `.nvmrc`) and npm.
 - Docker Desktop running with Docker Engine 25.0+ and Docker Compose 2.20.2+.
 - Internet access for the initial dependency, browser, and Docker image downloads; port `9925` available on localhost.
@@ -70,7 +71,7 @@ npx playwright show-report test-reports
 
 ## GitHub Actions
 
-The **Playwright Test Suite** workflow runs on pushes to `main` and manual dispatch, using the latest stable Mealie image. A scheduled workflow tests the Mealie nightly image.
+The **Playwright Test Suite** workflow runs on Ubuntu on pushes to `main` and manual dispatch, using the latest stable Mealie image. A scheduled workflow tests the Mealie nightly image.
 
 CI type-checks the project, then runs the API and UI suites together in one Playwright run with two workers. UI tests run in parallel with each other and with API tests, across Chromium, Firefox, and WebKit, against one shared Mealie instance; each test owns and cleans up its data. Workflow runs provide image and startup details and an HTML report when available.
 
