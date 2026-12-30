@@ -23,6 +23,18 @@ import {
 import { createRecipes } from '../../src/test-support/recipe-helpers';
 import { createRegisteredUser } from '../../src/test-support/user-helpers';
 
+async function withCleanApiContext<T>(
+  mealieBaseUrl: string,
+  run: (api: MealieHttpClient) => Promise<T>,
+): Promise<T> {
+  const context = await apiRequest.newContext();
+  try {
+    return await run(new MealieHttpClient(context, mealieBaseUrl));
+  } finally {
+    await context.dispose();
+  }
+}
+
 // Registers a test user, then demonstrates how Mealie's session cookie and
 // bearer token authenticate that same user across login, refresh, and logout.
 test('refreshes a session and keeps its bearer valid after logout', async ({ mealieApi, sessionApi, mealieBaseUrl }) => {
@@ -63,9 +75,7 @@ test('refreshes a session and keeps its bearer valid after logout', async ({ mea
   expect(refreshedSession.token_type).toBe('bearer');
 
   // GET /api/users/self: Use a cookie-free context to prove the refreshed bearer works alone.
-  const bearerContext = await apiRequest.newContext();
-  try {
-    const bearerApi = new MealieHttpClient(bearerContext, mealieBaseUrl);
+  await withCleanApiContext(mealieBaseUrl, async (bearerApi) => {
     const refreshedUserResponse = await bearerApi.getCurrentUser({
       headers: { Authorization: `Bearer ${refreshedSession.access_token}` },
     });
@@ -73,9 +83,7 @@ test('refreshes a session and keeps its bearer valid after logout', async ({ mea
 
     const refreshedUser = userResponseSchema.parse(refreshedUserResponse.body);
     expect(refreshedUser.id).toBe(user.id);
-  } finally {
-    await bearerContext.dispose();
-  }
+  });
 
   // POST /api/auth/logout: Clear the session cookie without revoking the issued bearer.
   const logoutResponse = await sessionApi.logout();
@@ -88,19 +96,15 @@ test('refreshes a session and keeps its bearer valid after logout', async ({ mea
   expect(clearedCookieError.detail).toBe('Could not validate credentials');
 
   // GET /api/users/self: Confirm logout did not revoke the bearer, using another clean context.
-  const bearerContext2 = await apiRequest.newContext();
-  try {
-    const bearerApi2 = new MealieHttpClient(bearerContext2, mealieBaseUrl);
-    const refreshedUserResponse2 = await bearerApi2.getCurrentUser({
+  await withCleanApiContext(mealieBaseUrl, async (bearerApi) => {
+    const refreshedUserResponse = await bearerApi.getCurrentUser({
       headers: { Authorization: `Bearer ${refreshedSession.access_token}` },
     });
-    expect(refreshedUserResponse2.status).toBe(200);
+    expect(refreshedUserResponse.status).toBe(200);
 
-    const refreshedUser2 = userResponseSchema.parse(refreshedUserResponse2.body);
-    expect(refreshedUser2.id).toBe(user.id);
-  } finally {
-    await bearerContext2.dispose();
-  }
+    const refreshedUser = userResponseSchema.parse(refreshedUserResponse.body);
+    expect(refreshedUser.id).toBe(user.id);
+  });
 });
 
 // Uses a real recipe so the 401 proves authentication is required for an
@@ -131,20 +135,16 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
 
   const createTokenResponse = await mealieApi.createApiToken({ name: tokenName });
   const parsedTokenId = longLivedTokenResponseSchema.pick({ id: true }).safeParse(createTokenResponse.body);
-  let tokenId: number | null = parsedTokenId.success ? parsedTokenId.data.id : null;
-  let tokenRevoked = false;
+  const tokenId: number | null = parsedTokenId.success ? parsedTokenId.data.id : null;
 
   // Attempt cleanup if an assertion fails before normal revocation completes.
   try {
     expect(createTokenResponse.status).toBe(201);
     const createdToken = longLivedTokenResponseSchema.parse(createTokenResponse.body);
-    tokenId = createdToken.id;
 
     // GET /api/users/self: Send only the long-lived bearer from a fresh context
     // and verify that it authenticates as the token owner.
-    const bearerContext = await apiRequest.newContext();
-    try {
-      const bearerApi = new MealieHttpClient(bearerContext, mealieBaseUrl);
+    await withCleanApiContext(mealieBaseUrl, async (bearerApi) => {
       const response = await bearerApi.getCurrentUser({
         headers: { Authorization: `Bearer ${createdToken.token}` },
       });
@@ -152,14 +152,10 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
       expect(response.status).toBe(200);
       const user = userResponseSchema.parse(response.body);
       expect(user.id).toBe(owner.id);
-    } finally {
-      await bearerContext.dispose();
-    }
+    });
 
     // POST /api/auth/refresh: Confirm an API token cannot be exchanged for a session token.
-    const refreshContext = await apiRequest.newContext();
-    try {
-      const refreshApi = new MealieHttpClient(refreshContext, mealieBaseUrl);
+    await withCleanApiContext(mealieBaseUrl, async (refreshApi) => {
       const refreshResponse = await refreshApi.refreshSession({
         headers: { Authorization: `Bearer ${createdToken.token}` },
         throwOnError: false,
@@ -168,22 +164,17 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
 
       const refreshError = stringDetailErrorSchema.parse(refreshResponse.body);
       expect(refreshError.detail).toBe('API tokens cannot be exchanged for a session token');
-    } finally {
-      await refreshContext.dispose();
-    }
+    });
 
     // DELETE /api/users/api-tokens/{token_id}: Revoke this token with the authenticated owner client.
-    const deleteTokenResponse = await mealieApi.deleteApiToken(tokenId);
+    const deleteTokenResponse = await mealieApi.deleteApiToken(createdToken.id);
     expect(deleteTokenResponse.status).toBe(200);
     const parsedDeleteTokenResponse = deleteTokenResponseSchema.parse(deleteTokenResponse.body);
     expect(parsedDeleteTokenResponse.tokenDelete).toBe(tokenName);
-    tokenRevoked = true;
 
     // GET /api/users/self: Confirm the same bearer now fails in a context
     // without cookies that could mask revocation.
-    const verifyContext = await apiRequest.newContext();
-    try {
-      const verifyApi = new MealieHttpClient(verifyContext, mealieBaseUrl);
+    await withCleanApiContext(mealieBaseUrl, async (verifyApi) => {
       const verifyResponse = await verifyApi.getCurrentUser({
         headers: { Authorization: `Bearer ${createdToken.token}` },
         throwOnError: false,
@@ -191,17 +182,12 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
       expect(verifyResponse.status).toBe(401);
       const verifyError = stringDetailErrorSchema.parse(verifyResponse.body);
       expect(verifyError.detail).toBe('Unauthorized');
-    } finally {
-      await verifyContext.dispose();
-    }
+    });
   } finally {
-    if (!tokenRevoked && tokenId !== null) {
-      // DELETE /api/users/api-tokens/{token_id}: Retry revocation if the normal delete did not complete.
+    if (tokenId !== null) {
+      // DELETE /api/users/api-tokens/{token_id}: Ensure revocation when an earlier assertion failed.
       const teardownResponse = await mealieApi.deleteApiToken(tokenId, { throwOnError: false });
-      if (teardownResponse.status === 200) {
-        const parsedTeardownResponse = deleteTokenResponseSchema.parse(teardownResponse.body);
-        expect(parsedTeardownResponse.tokenDelete).toBe(tokenName);
-      } else if (teardownResponse.status !== 404) {
+      if (teardownResponse.status !== 200 && teardownResponse.status !== 404) {
         throw new Error(`Unexpected status during teardown: ${teardownResponse.status}`);
       }
     }
@@ -212,9 +198,7 @@ test('authenticates, rejects refresh, and revokes a long-lived API token', async
 // synthetic token in a context with no cookies or default authorization.
 test('rejects a request with an invalid bearer token', async ({ mealieBaseUrl }) => {
   const invalidToken = 'invalid-token';
-  const invalidBearerContext = await apiRequest.newContext();
-  try {
-    const invalidBearerApi = new MealieHttpClient(invalidBearerContext, mealieBaseUrl);
+  await withCleanApiContext(mealieBaseUrl, async (invalidBearerApi) => {
     // GET /api/users/self: Reject the synthetic bearer instead of accepting any inherited credentials.
     const response = await invalidBearerApi.getCurrentUser({
       headers: { Authorization: `Bearer ${invalidToken}` },
@@ -224,9 +208,7 @@ test('rejects a request with an invalid bearer token', async ({ mealieBaseUrl })
 
     const error = stringDetailErrorSchema.parse(response.body);
     expect(error.detail).toBe('Could not validate credentials');
-  } finally {
-    await invalidBearerContext.dispose();
-  }
+  });
 });
 
 // Verifies a registered non-admin cannot create food, confirms it is not persisted,
