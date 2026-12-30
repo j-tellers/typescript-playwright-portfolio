@@ -19,7 +19,12 @@ export async function runDocker(args: string[]): Promise<string> {
         MEALIE_HOST_PORT: new URL(mealieBaseUrl).port || '80',
       },
     });
-    if (stderr.trim()) console.error(stderr.trim());
+    const trimmedStderr = stderr.trim();
+
+    if (trimmedStderr) {
+      console.error(trimmedStderr);
+    }
+
     return stdout.trim();
   } catch (error) {
     if (error instanceof Error) {
@@ -36,7 +41,11 @@ export async function runDocker(args: string[]): Promise<string> {
 
 export async function runCompose(args: string[]): Promise<string> {
   return runDocker([
-    'compose', '-p', mealieComposeProject,
-    '-f', join(repositoryRoot, 'environment', 'docker-compose.yml'), ...args,
+    'compose',
+    '-p',
+    mealieComposeProject,
+    '-f',
+    join(repositoryRoot, 'environment', 'docker-compose.yml'),
+    ...args,
   ]);
 }
