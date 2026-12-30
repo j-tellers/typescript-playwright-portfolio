@@ -297,4 +297,4 @@ export const recipePaginationResponseSchema = z.object({
   previous: z.string().nullable(),
 }).passthrough();
 
-export interface RecipePaginationResponse extends z.infer<typeof recipePaginationResponseSchema> {}
+export type RecipePaginationResponse = z.infer<typeof recipePaginationResponseSchema>;

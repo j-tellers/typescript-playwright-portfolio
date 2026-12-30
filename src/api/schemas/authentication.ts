@@ -32,7 +32,8 @@ export type UserCreateRequest = {
   locale?: string;
 };
 
-export type AuthMethod = 'Mealie' | 'LDAP' | 'OIDC' | 'ReverseProxy';
+const authMethodSchema = z.enum(['Mealie', 'LDAP', 'OIDC', 'ReverseProxy']);
+export type AuthMethod = z.infer<typeof authMethodSchema>;
 
 export type TokenMetadataInput = {
   name: string;
@@ -94,7 +95,7 @@ export const userResponseSchema = z.object({
   username: z.string().nullable(),
   fullName: z.string().nullable(),
   email: z.string(),
-  authMethod: z.enum(['Mealie', 'LDAP', 'OIDC', 'ReverseProxy']),
+  authMethod: authMethodSchema,
   admin: z.boolean(),
   group: z.string(),
   household: z.string(),
