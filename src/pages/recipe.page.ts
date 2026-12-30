@@ -27,7 +27,6 @@ export interface RecipeViewExpected {
 }
 
 export class RecipePage extends BasePage {
-  private readonly main: Locator;
   private readonly recipeName: Locator;
   private readonly description: Locator;
   private readonly editButton: Locator;
@@ -42,31 +41,40 @@ export class RecipePage extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    this.main = this.page.getByRole('main');
-    this.recipeName = this.main.locator('.v-card-title.text-h5');
+    const main = this.page.getByRole('main');
+    this.recipeName = main.locator('.v-card-title.text-h5');
+
     const recipeHeader = this.recipeName.locator('..').locator('..');
+
     // The description has no label, so use its container.
     this.description = recipeHeader.locator('div.my-3');
+
     // The icon-only button has no accessible name, and its Edit description is not reliably available.
-    this.editButton = this.main.locator('.custom-btn-group > div > button[aria-describedby]');
-    this.lastMadeButton = this.main.getByRole('button', { name: /Last Made/ });
+    this.editButton = main.locator('.custom-btn-group > div > button[aria-describedby]');
+    this.lastMadeButton = main.getByRole('button', { name: /Last Made/ });
+
     this.prepTime = recipeHeader.getByRole('paragraph').filter({
       has: this.page.getByText('Prep Time', { exact: true }),
     });
+
     this.cookTime = recipeHeader.getByRole('paragraph').filter({
       has: this.page.getByText('Cook Time', { exact: true }),
     });
+
     this.totalTime = recipeHeader.getByRole('paragraph').filter({
       has: this.page.getByText('Total Time', { exact: true }),
     });
 
     // The recipe details container has no accessible name.
-    const recipeDetails = this.main.locator('.v-card-text').filter({
+    const recipeDetails = main.locator('.v-card-text').filter({
       has: this.page.getByRole('heading', { name: 'Ingredients', exact: true }),
     });
+
     this.servings = recipeDetails.getByText(/^Serves\s/);
+
     // Ingredient text has no unique role.
     this.ingredients = recipeDetails.locator('.ingredient-item');
+
     // Instruction rows have no list role.
     this.instructions = recipeDetails
       .locator('section')
@@ -107,12 +115,14 @@ export class RecipePage extends BasePage {
       expect.soft(this.prepTime, 'Recipe prep time visibility').toBeVisible(),
       expect.soft(this.cookTime, 'Recipe cook time visibility').toBeVisible(),
       expect.soft(this.totalTime, 'Recipe total time visibility').toBeVisible(),
+
       ...expected.ingredients.map((_, index) =>
         expect.soft(this.ingredients.nth(index), `Recipe ingredient ${index + 1} visibility`).toBeVisible()
       ),
       ...expected.instructions.map((_, index) =>
         expect.soft(this.instructions.nth(index), `Recipe instruction ${index + 1} visibility`).toBeVisible()
       ),
+
       expect.soft(this.recipeName, 'Recipe name').toHaveText(expected.name, { useInnerText: true }),
       expect.soft(this.description, 'Recipe description').toHaveText(expected.description, {
         useInnerText: true,
@@ -127,12 +137,14 @@ export class RecipePage extends BasePage {
       expect.soft(this.totalTime, 'Recipe total time').toHaveText(`Total Time ${expected.totalTime}`, {
         useInnerText: true,
       }),
+
       expect.soft(this.ingredients, 'Recipe ingredients').toHaveText(
         expected.ingredients.map(({ amount, unit, name, note }) =>
           [amount, unit, name, note].filter(Boolean).join(' ')
         ),
         { useInnerText: true },
       ),
+
       expect.soft(this.instructions, 'Recipe instructions').toHaveText(
         expected.instructions.map(({ text, time }, index) =>
           [`Step: ${index + 1}`, time, text].filter(Boolean).join(' ')
