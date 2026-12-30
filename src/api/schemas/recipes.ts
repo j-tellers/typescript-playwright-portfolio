@@ -48,30 +48,30 @@ const uuid4 = z.uuidv4();
 const dateTime = z.iso.datetime({ offset: true });
 const seconds = z.int().min(0).max(2147483647);
 const extras = z.record(z.string(), z.unknown());
-const alias = z.object({ name: z.string() }).passthrough();
+const alias = z.looseObject({ name: z.string() });
 
-const categoryDraft = z.object({
+const categoryDraft = z.looseObject({
   id: uuid4.nullable().optional(),
   groupId: uuid4.nullable().optional(),
   name: z.string(),
   slug: z.string().nullable().optional(),
   recipeCount: z.int().optional(),
-}).passthrough();
+});
 
-const category = z.object({
+const category = z.looseObject({
   id: uuid4,
   groupId: uuid4,
   name: z.string(),
   slug: z.string(),
   recipeCount: z.int(),
-}).passthrough();
+});
 
 const toolDraft = categoryDraft.extend({
   householdsWithTool: z.array(z.string()).optional(),
 });
 const tool = category.extend({ householdsWithTool: z.array(z.string()) });
 
-const unitCreate = z.object({
+const unitCreate = z.looseObject({
   id: uuid4.nullable().optional(),
   name: z.string(),
   pluralName: z.string().nullable().optional(),
@@ -84,9 +84,9 @@ const unitCreate = z.object({
   aliases: z.array(alias).optional(),
   standardQuantity: z.number().nullable().optional(),
   standardUnit: z.string().nullable().optional(),
-}).passthrough();
+});
 
-export const unitResponseSchema = z.object({
+export const unitResponseSchema = z.looseObject({
   id: uuid4,
   name: z.string(),
   pluralName: z.string().nullable(),
@@ -101,13 +101,13 @@ export const unitResponseSchema = z.object({
   standardUnit: z.string().nullable(),
   createdAt: dateTime.nullable(),
   updatedAt: dateTime.nullable(),
-}).passthrough();
+});
 
-const reference = z.object({
+const reference = z.looseObject({
   referenceId: uuid4.nullable().optional(),
-}).passthrough();
+});
 
-const recipeStep = z.object({
+const recipeStep = z.looseObject({
   id: uuid.nullable().optional(),
   title: z.string().nullable().optional(),
   summary: z.string().nullable().optional(),
@@ -115,9 +115,9 @@ const recipeStep = z.object({
   ingredientReferences: z.array(reference).optional(),
   noteReferences: z.array(reference).optional(),
   durationSeconds: z.int().min(1).max(2147483647).nullable().optional(),
-}).passthrough();
+});
 
-const nutrition = z.object({
+const nutrition = z.looseObject({
   calories: z.string().nullable().optional(),
   carbohydrateContent: z.string().nullable().optional(),
   cholesterolContent: z.string().nullable().optional(),
@@ -129,37 +129,37 @@ const nutrition = z.object({
   sugarContent: z.string().nullable().optional(),
   transFatContent: z.string().nullable().optional(),
   unsaturatedFatContent: z.string().nullable().optional(),
-}).passthrough();
+});
 
-const settings = z.object({
+const settings = z.looseObject({
   public: z.boolean().optional(),
   showNutrition: z.boolean().optional(),
   showAssets: z.boolean().optional(),
   landscapeView: z.boolean().optional(),
   disableComments: z.boolean().optional(),
   locked: z.boolean().optional(),
-}).passthrough();
+});
 
-const asset = z.object({
+const asset = z.looseObject({
   name: z.string(),
   icon: z.string(),
   fileName: z.string().nullable().optional(),
-}).passthrough();
+});
 
-const note = z.object({
+const note = z.looseObject({
   title: z.string(),
   text: z.string(),
   referenceId: uuid.optional(),
-}).passthrough();
+});
 
-const commentUser = z.object({
+const commentUser = z.looseObject({
   id: uuid4,
   username: z.string().nullable().optional(),
   admin: z.boolean(),
   fullName: z.string().nullable().optional(),
-}).passthrough();
+});
 
-const comment = z.object({
+const comment = z.looseObject({
   id: uuid4,
   recipeId: uuid4,
   text: z.string(),
@@ -167,9 +167,9 @@ const comment = z.object({
   updatedAt: dateTime,
   userId: uuid4,
   user: commentUser,
-}).passthrough();
+});
 
-const ingredientFields = z.object({
+const ingredientFields = z.looseObject({
   quantity: z.number().nullable().optional(),
   unit: z.union([unitResponseSchema, unitCreate]).nullable().optional(),
   food: z.union([foodResponseSchema, foodCreateSchema]).nullable().optional(),
@@ -179,9 +179,9 @@ const ingredientFields = z.object({
   originalText: z.string().nullable().optional(),
   substitutions: z.array(foodSubstitutionSchema).optional(),
   referenceId: uuid.optional(),
-}).passthrough();
+});
 
-const draftFields = z.object({
+const draftFields = z.looseObject({
   id: uuid4.nullable().optional(),
   userId: uuid4.nullable().optional(),
   householdId: uuid4.nullable().optional(),
@@ -215,7 +215,7 @@ const draftFields = z.object({
   notes: z.array(note).optional(),
   extras: extras.optional(),
   comments: z.array(comment).optional(),
-}).passthrough();
+});
 
 export type RecipeIngredient = z.infer<typeof ingredientFields> & {
   referencedRecipe?: RecipeDraft | null;
@@ -233,7 +233,7 @@ const draft: z.ZodType<RecipeDraft> = draftFields.extend({
 
 export const recipeDraftResponseSchema = draft;
 
-export const recipeResponseSchema = z.object({
+export const recipeResponseSchema = z.looseObject({
   id: uuid4,
   userId: uuid4,
   householdId: uuid4,
@@ -268,7 +268,7 @@ export const recipeResponseSchema = z.object({
   notes: z.array(note),
   extras,
   comments: z.array(comment),
-}).passthrough();
+});
 
 export const recipeSummaryResponseSchema = recipeResponseSchema.omit({
   recipeIngredient: true,
@@ -281,13 +281,13 @@ export const recipeSummaryResponseSchema = recipeResponseSchema.omit({
   comments: true,
 });
 
-const recipeListItemSchema = z.object({
+const recipeListItemSchema = z.looseObject({
   id: uuid4,
   name: z.string(),
   slug: z.string(),
-}).passthrough();
+});
 
-export const recipePaginationResponseSchema = z.object({
+export const recipePaginationResponseSchema = z.looseObject({
   page: z.int(),
   per_page: z.int(),
   total: z.int(),
@@ -295,6 +295,6 @@ export const recipePaginationResponseSchema = z.object({
   items: z.array(recipeListItemSchema),
   next: z.string().nullable(),
   previous: z.string().nullable(),
-}).passthrough();
+});
 
 export type RecipePaginationResponse = z.infer<typeof recipePaginationResponseSchema>;

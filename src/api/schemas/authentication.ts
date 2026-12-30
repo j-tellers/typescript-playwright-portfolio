@@ -67,30 +67,30 @@ export type UserOutInput = {
 
 const dateTime = z.iso.datetime({ offset: true });
 
-export const sessionTokenResponseSchema = z.object({
+export const sessionTokenResponseSchema = z.looseObject({
   access_token: z.string(),
   token_type: z.string(),
   expires_in: z.number(),
-}).passthrough();
+});
 
-export const longLivedTokenResponseSchema = z.object({
+export const longLivedTokenResponseSchema = z.looseObject({
   name: z.string(),
   id: z.int(),
   createdAt: dateTime.nullable(),
   token: z.string(),
-}).passthrough();
+});
 
-export const deleteTokenResponseSchema = z.object({
+export const deleteTokenResponseSchema = z.looseObject({
   tokenDelete: z.string(),
-}).passthrough();
+});
 
-const tokenMetadataOutputSchema = z.object({
+const tokenMetadataOutputSchema = z.looseObject({
   name: z.string(),
   id: z.int(),
   createdAt: dateTime.nullable(),
-}).passthrough();
+});
 
-export const userResponseSchema = z.object({
+export const userResponseSchema = z.looseObject({
   id: z.uuidv4(),
   username: z.string().nullable(),
   fullName: z.string().nullable(),
@@ -112,4 +112,4 @@ export const userResponseSchema = z.object({
   householdSlug: z.string(),
   tokens: z.array(tokenMetadataOutputSchema).nullable(),
   cacheKey: z.string(),
-}).passthrough();
+});

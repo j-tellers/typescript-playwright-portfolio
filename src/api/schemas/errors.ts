@@ -1,31 +1,31 @@
 import { z } from 'zod';
 
-export const stringDetailErrorSchema = z.object({
+export const stringDetailErrorSchema = z.looseObject({
   detail: z.string(),
-}).passthrough();
+});
 
-const objectDetail = z.object({
+const objectDetail = z.looseObject({
   message: z.string(),
   error: z.boolean(),
   exception: z.null(),
-}).passthrough();
+});
 
-export const messageDetailErrorSchema = z.object({
+export const messageDetailErrorSchema = z.looseObject({
   detail: objectDetail.pick({ message: true }),
-}).passthrough();
+});
 
-export const objectDetailErrorSchema = z.object({
+export const objectDetailErrorSchema = z.looseObject({
   detail: objectDetail,
-}).passthrough();
+});
 
-const validationErrorSchema = z.object({
+const validationErrorSchema = z.looseObject({
   loc: z.array(z.union([z.string(), z.number()])),
   msg: z.string(),
   type: z.string(),
   input: z.unknown().optional(),
   ctx: z.record(z.string(), z.unknown()).optional(),
-}).passthrough();
+});
 
-export const validationErrorResponseSchema = z.object({
+export const validationErrorResponseSchema = z.looseObject({
   detail: z.array(validationErrorSchema),
-}).passthrough();
+});

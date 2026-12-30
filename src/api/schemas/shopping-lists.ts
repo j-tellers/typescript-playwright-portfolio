@@ -17,16 +17,16 @@ const uuid4 = z.uuidv4();
 const dateTime = z.iso.datetime({ offset: true });
 const extras = z.record(z.string(), z.unknown());
 
-const shoppingListItemRecipeReferenceSchema = z.object({
+const shoppingListItemRecipeReferenceSchema = z.looseObject({
   recipeId: uuid4,
   recipeQuantity: z.number(),
   recipeScale: z.number().nullable(),
   recipeNote: z.string().nullable(),
   id: uuid4,
   shoppingListItemId: uuid4,
-}).passthrough();
+});
 
-const shoppingListItemResponseSchema = z.object({
+const shoppingListItemResponseSchema = z.looseObject({
   quantity: z.number(),
   unit: unitResponseSchema.nullable(),
   food: foodResponseSchema.nullable(),
@@ -47,25 +47,25 @@ const shoppingListItemResponseSchema = z.object({
   recipeReferences: z.array(shoppingListItemRecipeReferenceSchema),
   createdAt: dateTime.nullable(),
   updatedAt: dateTime.nullable(),
-}).passthrough();
+});
 
-const shoppingListRecipeReferenceSchema = z.object({
+const shoppingListRecipeReferenceSchema = z.looseObject({
   id: uuid4,
   shoppingListId: uuid4,
   recipeId: uuid4,
   recipeQuantity: z.number(),
   recipe: recipeSummaryResponseSchema,
-}).passthrough();
+});
 
-const shoppingListLabelSettingSchema = z.object({
+const shoppingListLabelSettingSchema = z.looseObject({
   shoppingListId: uuid4,
   labelId: uuid4,
   position: z.int(),
   id: uuid4,
   label: multiPurposeLabelSummarySchema,
-}).passthrough();
+});
 
-export const shoppingListResponseSchema = z.object({
+export const shoppingListResponseSchema = z.looseObject({
   name: z.string().nullable(),
   extras: extras.nullable(),
   createdAt: dateTime.nullable(),
@@ -77,4 +77,4 @@ export const shoppingListResponseSchema = z.object({
   householdId: uuid4,
   recipeReferences: z.array(shoppingListRecipeReferenceSchema),
   labelSettings: z.array(shoppingListLabelSettingSchema),
-}).passthrough();
+});

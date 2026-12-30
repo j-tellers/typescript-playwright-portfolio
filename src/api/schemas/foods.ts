@@ -26,24 +26,24 @@ export type FoodListParams = {
 const uuid4 = z.uuidv4();
 const dateTime = z.iso.datetime({ offset: true });
 const extras = z.record(z.string(), z.unknown());
-const alias = z.object({ name: z.string() }).passthrough();
+const alias = z.looseObject({ name: z.string() });
 
-const foodSummary = z.object({
+const foodSummary = z.looseObject({
   id: uuid4,
   name: z.string(),
   pluralName: z.string().nullable(),
-}).passthrough();
+});
 
-const foodSubstitutionCreate = z.object({
+const foodSubstitutionCreate = z.looseObject({
   substituteFoodId: uuid4.nullable().optional(),
   note: z.string().nullable().optional(),
-}).passthrough();
+});
 
 export const foodSubstitutionSchema = foodSubstitutionCreate.extend({
   substituteFood: foodSummary.nullable().optional(),
 });
 
-export const foodCreateSchema = z.object({
+export const foodCreateSchema = z.looseObject({
   id: uuid4.nullable().optional(),
   name: z.string(),
   pluralName: z.string().nullable().optional(),
@@ -53,16 +53,16 @@ export const foodCreateSchema = z.object({
   aliases: z.array(alias).optional(),
   substitutions: z.array(foodSubstitutionCreate).optional(),
   householdsWithIngredientFood: z.array(z.string()).optional(),
-}).passthrough();
+});
 
-export const multiPurposeLabelSummarySchema = z.object({
+export const multiPurposeLabelSummarySchema = z.looseObject({
   name: z.string(),
   color: z.string(),
   groupId: uuid4,
   id: uuid4,
-}).passthrough();
+});
 
-export const foodResponseSchema = z.object({
+export const foodResponseSchema = z.looseObject({
   id: uuid4,
   name: z.string(),
   pluralName: z.string().nullable(),
@@ -76,9 +76,9 @@ export const foodResponseSchema = z.object({
   recipeCount: z.int(),
   createdAt: dateTime.nullable(),
   updatedAt: dateTime.nullable(),
-}).passthrough();
+});
 
-export const foodPaginationResponseSchema = z.object({
+export const foodPaginationResponseSchema = z.looseObject({
   page: z.int().min(1),
   per_page: z.int(),
   total: z.int().min(0),
@@ -86,4 +86,4 @@ export const foodPaginationResponseSchema = z.object({
   items: z.array(foodResponseSchema),
   next: z.string().nullable(),
   previous: z.string().nullable(),
-}).passthrough();
+});
