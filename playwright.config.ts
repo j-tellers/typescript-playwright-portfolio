@@ -21,7 +21,6 @@ export default defineConfig({
     {
       name: 'api',
       testMatch: [apiTests, apiSmokeTests],
-      workers: 2,
     },
     {
       name: 'ui-chromium',

@@ -3,10 +3,14 @@ services:
     image: "${MEALIE_IMAGE:-ghcr.io/mealie-recipes/mealie:latest}"
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${MEALIE_HOST_PORT:?Use the environment scripts to supply the Mealie configuration}:9000"
+      - "127.0.0.1:${MEALIE_HOST_PORT:?Supply the Mealie configuration through test setup or the environment scripts}:9000"
     environment:
       ALLOW_SIGNUP: "false"
-      BASE_URL: "${MEALIE_BASE_URL:?Use the environment scripts to supply the Mealie configuration}"
+      BASE_URL: "${MEALIE_BASE_URL:?Supply the Mealie configuration through test setup or the environment scripts}"
+    healthcheck:
+      interval: 2s
+      start_interval: 2s
+      start_period: 120s
     volumes:
       - mealie-data:/app/data
 

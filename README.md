@@ -23,9 +23,9 @@ API response-contract checks use Zod schemas to validate selected live responses
 
 Prerequisites:
 
-- Windows with Windows PowerShell (`powershell.exe`).
+- Windows (the commands below use PowerShell).
 - Node.js 24.20.0 (see `.nvmrc`) and npm.
-- Docker Desktop running with Docker Compose v2.
+- Docker Desktop running with Docker Engine 25.0+ and Docker Compose 2.20.2+.
 - Internet access for the initial dependency, browser, and Docker image downloads; port `9925` available on localhost.
 
 From PowerShell in the project directory, install dependencies and browsers:
@@ -35,9 +35,11 @@ npm ci
 npx playwright install
 ```
 
-Tests pull the latest stable Mealie image. If that pull fails locally, setup may use a cached, version-tagged stable image and warns it may be older. Each run records image and startup details, including version and digest when available; missing details are marked unavailable.
+Each test run checks the registry for the latest stable Mealie image, or the explicitly selected image in CI. Docker reuses cached image layers and downloads only missing layers, so registry access is required even when the image is already cached. Each run records startup details, the image ID, and the Mealie version when available.
 
-Test setup and teardown remove the `playwright-portfolio-mealie-test` volume. Run commands one at a time because they share the same Mealie instance.
+Playwright setup runs Docker Compose directly from TypeScript, waits for container health, verifies loopback-only publishing, and checks host access before initializing the administrator. Startup status describes server readiness; administrator initialization failures are reported by Playwright.
+
+Test setup and teardown remove the `playwright-portfolio-mealie-test` Compose project's disposable data volume, deleting its test data. Run commands one at a time because they share the same Mealie instance.
 
 ## Common commands
 

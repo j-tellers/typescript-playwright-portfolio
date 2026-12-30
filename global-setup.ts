@@ -1,41 +1,81 @@
-import { execFile } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
+import { mealieImage, runCompose, runDocker } from './environment/docker';
+import { mealieBaseUrl } from './src/config/config';
 import { initializeMealieAdmin } from './src/fixtures/auth.fixture';
 import globalTeardown from './global-teardown';
 
-const execFileAsync = promisify(execFile);
-const startAndWaitScript = join(__dirname, 'environment', 'scripts', 'start-and-wait.ps1');
+// retrieve Mealie imageID  and version
+async function getMealieImageDetails(): Promise<{ imageId: string; mealieVersion: string }> {
+  const containerId = await runCompose(['ps', '-q', 'mealie']);
+  const imageId = await runDocker(['inspect', '--format', '{{.Image}}', containerId]);
+  if (!imageId) throw new Error('Could not identify the Mealie image used by the container.');
 
-function logProcessOutput(stdout: unknown, stderr: unknown): void {
-  const normalizeOutput = (value: unknown): string => {
-    if (typeof value === 'string') return value.trim();
-    if (Buffer.isBuffer(value)) return value.toString('utf8').trim();
-    return '';
-  };
+  // The version label is optional; report it as unavailable if it cannot be read.
+  let mealieVersion = 'unavailable';
+  try {
+    const version = await runDocker([
+      'image', 'inspect', '--format',
+      '{{with .Config.Labels}}{{index . "org.opencontainers.image.version"}}{{end}}',
+      imageId,
+    ]);
+    mealieVersion = version || 'unavailable';
+  } catch (error) {
+    console.warn(`Could not read Mealie image metadata: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return { imageId, mealieVersion };
+}
 
-  const trimmedStdout = normalizeOutput(stdout);
-  const trimmedStderr = normalizeOutput(stderr);
-  if (trimmedStdout) console.log(trimmedStdout);
-  if (trimmedStderr) console.error(trimmedStderr);
+async function waitForHost(): Promise<void> {
+  const healthUrl = `${mealieBaseUrl}/api/app/about`;
+  try {
+    const response = await fetch(healthUrl, { signal: AbortSignal.timeout(5_000), redirect: 'manual' });
+    await response.body?.cancel();
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Mealie host readiness check failed at ${healthUrl}: ${message}`, { cause: error });
+  }
 }
 
 export default async function globalSetup(): Promise<void> {
-  await globalTeardown();
+  const runDetailsDirectory = join(__dirname, 'test-results');
+  const runDetails = {
+    selectedImage: mealieImage,
+    imageId: 'unavailable',
+    mealieVersion: 'unavailable',
+    startupStatus: 'unavailable',
+    startupError: '',
+  };
+  const writeRunDetails = (): void => {
+    writeFileSync(join(runDetailsDirectory, 'mealie-run.json'), `${JSON.stringify(runDetails, null, 2)}\n`);
+  };
+  mkdirSync(runDetailsDirectory, { recursive: true });
+
   try {
-    const { stdout, stderr } = await execFileAsync('powershell.exe', [
-      '-NoProfile', '-NonInteractive', '-File',
-      startAndWaitScript,
-    ], { cwd: __dirname, windowsHide: true });
-    logProcessOutput(stdout, stderr);
-  } catch (error) {
-    const failedStdout = typeof error === 'object' && error !== null ? Reflect.get(error, 'stdout') : undefined;
-    const failedStderr = typeof error === 'object' && error !== null ? Reflect.get(error, 'stderr') : undefined;
-    logProcessOutput(failedStdout, failedStderr);
-    if (error instanceof Error) {
-      throw new Error(`Failed to start Mealie test environment via start-and-wait.ps1: ${error.message}`);
+    // Reset only the configured disposable Compose project and its test-data volume.
+    await globalTeardown();
+    console.log(`Pulling and starting Mealie image ${mealieImage} (timeout: 120 seconds).`);
+    await runCompose(['up', '-d', '--pull', 'always', '--wait', '--wait-timeout', '120', 'mealie']);
+
+    // Latest/nightly tags can move, so record the image actually used by the container.
+    Object.assign(runDetails, await getMealieImageDetails());
+    console.log(`Mealie version: ${runDetails.mealieVersion} (image ID: ${runDetails.imageId})`);
+
+    const expectedPort = `127.0.0.1:${new URL(mealieBaseUrl).port || '80'}`;
+    if (await runCompose(['port', 'mealie', '9000']) !== expectedPort) {
+      throw new Error(`Mealie does not have the expected ${expectedPort} port mapping.`);
     }
-    throw new Error('Failed to start Mealie test environment via start-and-wait.ps1.');
+    await waitForHost();
+    console.log(`Mealie is ready at ${mealieBaseUrl}`);
+    runDetails.startupStatus = 'ready';
+  } catch (error) {
+    runDetails.startupStatus = 'failed';
+    runDetails.startupError = error instanceof Error ? error.message : String(error);
+    throw error;
+  } finally {
+    writeRunDetails();
   }
+  // Startup status describes server readiness; admin failures still trigger Playwright's global teardown.
   await initializeMealieAdmin();
 }
