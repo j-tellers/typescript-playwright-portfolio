@@ -13,19 +13,7 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
 
   override async createShoppingList(...args: Parameters<MealieHttpClient['createShoppingList']>) {
     const response = await super.createShoppingList(...args);
-    if (response.status < 200 || response.status >= 300) {
-      return response;
-    }
-
-    const list = response.body;
-    if (
-      typeof list !== 'object' || list === null ||
-      !('id' in list) || typeof list.id !== 'string' ||
-      !uuidV4Pattern.test(list.id)
-    ) {
-      throw new Error('Created shopping list did not return a valid ID; the list could not be tracked.');
-    }
-    this.shoppingListIds.add(list.id);
+    this.trackCreatedId(response, this.shoppingListIds, 'shopping list');
     return response;
   }
 
@@ -35,55 +23,39 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     return response;
   }
 
-  trackCreatedFood(response: HttpResult<unknown>): void {
+  private trackCreatedId(
+    response: HttpResult<unknown>,
+    ids: Set<string>,
+    resourceName: string,
+  ): void {
     if (response.status < 200 || response.status >= 300) {
       return;
     }
 
-    const food = response.body;
+    const resource = response.body;
     if (
-      typeof food !== 'object' || food === null ||
-      !('id' in food) || typeof food.id !== 'string' ||
-      !uuidV4Pattern.test(food.id)
+      typeof resource !== 'object' || resource === null ||
+      !('id' in resource) || typeof resource.id !== 'string' ||
+      !uuidV4Pattern.test(resource.id)
     ) {
-      throw new Error('Created food did not return a valid ID; the food could not be tracked.');
+      throw new Error(`Created ${resourceName} did not return a valid ID; the ${resourceName} could not be tracked.`);
     }
-    this.foodIds.add(food.id);
+    ids.add(resource.id);
+  }
+
+  trackCreatedFood(response: HttpResult<unknown>): void {
+    this.trackCreatedId(response, this.foodIds, 'food');
   }
 
   override async createUnit(...args: Parameters<MealieHttpClient['createUnit']>) {
     const response = await super.createUnit(...args);
-    if (response.status < 200 || response.status >= 300) {
-      return response;
-    }
-
-    const unit = response.body;
-    if (
-      typeof unit !== 'object' || unit === null ||
-      !('id' in unit) || typeof unit.id !== 'string' ||
-      !uuidV4Pattern.test(unit.id)
-    ) {
-      throw new Error('Created unit did not return a valid ID; the unit could not be tracked.');
-    }
-    this.unitIds.add(unit.id);
+    this.trackCreatedId(response, this.unitIds, 'unit');
     return response;
   }
 
   override async createUser(...args: Parameters<MealieHttpClient['createUser']>) {
     const response = await super.createUser(...args);
-    if (response.status < 200 || response.status >= 300) {
-      return response;
-    }
-
-    const user = response.body;
-    if (
-      typeof user !== 'object' || user === null ||
-      !('id' in user) || typeof user.id !== 'string' ||
-      !uuidV4Pattern.test(user.id)
-    ) {
-      throw new Error('Created user did not return a valid ID; the user could not be tracked.');
-    }
-    this.userIds.add(user.id);
+    this.trackCreatedId(response, this.userIds, 'user');
     return response;
   }
 
@@ -153,93 +125,70 @@ export class TrackedMealieHttpClient extends MealieHttpClient {
     }
   }
 
-  async cleanupShoppingLists(): Promise<void> {
+  private async cleanupTrackedResources(
+    ids: Set<string>,
+    resource: string,
+    cleanup: (id: string) => Promise<void>,
+  ): Promise<void> {
     const failures: string[] = [];
-    for (const id of this.shoppingListIds) {
+    for (const id of ids) {
       try {
-        await this.deleteAndVerify(
-          () => super.deleteShoppingList(id),
-          () => super.getShoppingList(id, { throwOnError: false }),
-        );
+        await cleanup(id);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         failures.push(`${id}: ${message}`);
       }
     }
     if (failures.length > 0) {
-      throw new Error(`Failed to clean up shopping lists:\n${failures.join('\n')}`);
+      throw new Error(`Failed to clean up ${resource}:\n${failures.join('\n')}`);
     }
   }
 
-  async cleanupRecipes(): Promise<void> {
-    const failures: string[] = [];
-    for (const id of this.recipeIds) {
-      try {
-        await this.deleteAndVerify(
-          () => super.deleteRecipe(id),
-          () => super.getRecipe(id, { throwOnError: false }),
-        );
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        failures.push(`${id}: ${message}`);
-      }
-    }
-    if (failures.length > 0) {
-      throw new Error(`Failed to clean up recipes:\n${failures.join('\n')}`);
-    }
+  cleanupShoppingLists(): Promise<void> {
+    return this.cleanupTrackedResources(this.shoppingListIds, 'shopping lists', (id) =>
+      this.deleteAndVerify(
+        () => super.deleteShoppingList(id),
+        () => super.getShoppingList(id, { throwOnError: false }),
+      ),
+    );
   }
 
-  async cleanupUsers(): Promise<void> {
-    const failures: string[] = [];
-    for (const id of this.userIds) {
+  cleanupRecipes(): Promise<void> {
+    return this.cleanupTrackedResources(this.recipeIds, 'recipes', (id) =>
+      this.deleteAndVerify(
+        () => super.deleteRecipe(id),
+        () => super.getRecipe(id, { throwOnError: false }),
+      ),
+    );
+  }
+
+  cleanupUsers(): Promise<void> {
+    return this.cleanupTrackedResources(this.userIds, 'users', async (id) => {
       try {
         await super.deleteUser(id);
       } catch (error) {
-        if (error instanceof HttpError && error.status === 404) {
-          continue;
+        if (!(error instanceof HttpError && error.status === 404)) {
+          throw error;
         }
-        const message = error instanceof Error ? error.message : String(error);
-        failures.push(`${id}: ${message}`);
       }
-    }
-    if (failures.length > 0) {
-      throw new Error(`Failed to clean up users:\n${failures.join('\n')}`);
-    }
+    });
   }
 
-  async cleanupFoods(): Promise<void> {
-    const failures: string[] = [];
-    for (const id of this.foodIds) {
-      try {
-        await this.deleteAndVerify(
-          () => super.deleteFood(id),
-          () => super.getFood(id, { throwOnError: false }),
-        );
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        failures.push(`${id}: ${message}`);
-      }
-    }
-    if (failures.length > 0) {
-      throw new Error(`Failed to clean up foods:\n${failures.join('\n')}`);
-    }
+  cleanupFoods(): Promise<void> {
+    return this.cleanupTrackedResources(this.foodIds, 'foods', (id) =>
+      this.deleteAndVerify(
+        () => super.deleteFood(id),
+        () => super.getFood(id, { throwOnError: false }),
+      ),
+    );
   }
 
-  async cleanupUnits(): Promise<void> {
-    const failures: string[] = [];
-    for (const id of this.unitIds) {
-      try {
-        await this.deleteAndVerify(
-          () => super.deleteUnit(id),
-          () => super.getUnit(id, { throwOnError: false }),
-        );
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        failures.push(`${id}: ${message}`);
-      }
-    }
-    if (failures.length > 0) {
-      throw new Error(`Failed to clean up units:\n${failures.join('\n')}`);
-    }
+  cleanupUnits(): Promise<void> {
+    return this.cleanupTrackedResources(this.unitIds, 'units', (id) =>
+      this.deleteAndVerify(
+        () => super.deleteUnit(id),
+        () => super.getUnit(id, { throwOnError: false }),
+      ),
+    );
   }
 }
