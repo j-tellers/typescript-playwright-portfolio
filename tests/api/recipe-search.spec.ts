@@ -15,20 +15,16 @@ function checkPaginationLinks(
 ) {
   // Resolve pagination links only to inspect their page numbers; do not follow them as requests.
   if (expectedNextPage !== null) {
-    if (typeof data.next !== 'string') {
-      throw new Error('Expected a next-page guide');
-    }
-    const nextGuide = new URL(data.next, baseURL);
+    expect(data.next).not.toBeNull();
+    const nextGuide = new URL(data.next!, baseURL);
     expect(nextGuide.searchParams.get('page')).toBe(expectedNextPage.toString());
   } else {
     expect(data.next).toBeNull();
   }
 
   if (expectedPreviousPage !== null) {
-    if (typeof data.previous !== 'string') {
-      throw new Error('Expected a previous-page guide');
-    }
-    const previousGuide = new URL(data.previous, baseURL);
+    expect(data.previous).not.toBeNull();
+    const previousGuide = new URL(data.previous!, baseURL);
     expect(previousGuide.searchParams.get('page')).toBe(expectedPreviousPage.toString());
   } else {
     expect(data.previous).toBeNull();
@@ -38,8 +34,6 @@ function checkPaginationLinks(
 // Checks a uniquely scoped, ordered recipe collection across all three pages,
 // including pagination guides, the complete result set, and exclusion of a control.
 test('returns matching recipes across ordered pages and excludes non-matches', async ({ mealieApi, baseURL }) => {
-  const returnedRecipes: Array<[string, string, string]> = [];
-
   // Scope the filter to this test's recipes, even when other tests run in parallel.
   const searchMarker = `search-${randomUUID()}`;
   const firstSearch: RecipeListParams = {
@@ -64,72 +58,37 @@ test('returns matching recipes across ordered pages and excludes non-matches', a
   // Create owned recipes; the fixture tracks them for cleanup even if an assertion fails.
   const createdRecipes = await createRecipes(mealieApi, recipePlans);
 
-  // Verify the first page contains the first two matches and points to page two.
-  const firstSearchResponse = await mealieApi.getRecipes(firstSearch);
-  expect(firstSearchResponse.status).toBe(200);
-  expect(firstSearchResponse.headers['content-type']).toContain('application/json');
-  const firstSearchData = recipePaginationResponseSchema.parse(firstSearchResponse.body);
-  expect(firstSearchData).toMatchObject({
-    page: 1,
-    per_page: 2,
-    total: 5,
-    total_pages: 3,
-    items: [
-      { name: createdRecipes[0].name },
-      { name: createdRecipes[1].name },
-    ],
-  });
-  expect(firstSearchData.items).toHaveLength(2);
+  const returnedRecipes: Array<[string, string, string]> = [];
+  const pages: Array<{
+    params: RecipeListParams;
+    createdRecipes: typeof createdRecipes;
+    nextPage: number | null;
+    previousPage: number | null;
+  }> = [
+    { params: firstSearch, createdRecipes: createdRecipes.slice(0, 2), nextPage: 2, previousPage: null },
+    { params: secondSearch, createdRecipes: createdRecipes.slice(2, 4), nextPage: 3, previousPage: 1 },
+    { params: thirdSearch, createdRecipes: createdRecipes.slice(4, 5), nextPage: null, previousPage: 2 },
+  ];
 
-  checkPaginationLinks(firstSearchData, baseURL, 2, null);
+  for (const page of pages) {
+    const searchResponse = await mealieApi.getRecipes(page.params);
+    expect(searchResponse.status).toBe(200);
+    expect(searchResponse.headers['content-type']).toContain('application/json');
+    const searchData = recipePaginationResponseSchema.parse(searchResponse.body);
+    expect(searchData).toMatchObject({
+      page: page.params.page,
+      per_page: 2,
+      total: 5,
+      total_pages: 3,
+      items: page.createdRecipes.map(recipe => ({ name: recipe.name })),
+    });
+    expect(searchData.items).toHaveLength(page.createdRecipes.length);
 
-  for (const result of firstSearchData.items) {
-    returnedRecipes.push([result.name, result.id, result.slug]);
-  }
+    checkPaginationLinks(searchData, baseURL, page.nextPage, page.previousPage);
 
-  // Verify the middle page contains the next two matches and links to pages one and three.
-  const secondSearchResponse = await mealieApi.getRecipes(secondSearch);
-  expect(secondSearchResponse.status).toBe(200);
-  expect(secondSearchResponse.headers['content-type']).toContain('application/json');
-  const secondSearchData = recipePaginationResponseSchema.parse(secondSearchResponse.body);
-  expect(secondSearchData).toMatchObject({
-    page: 2,
-    per_page: 2,
-    total: 5,
-    total_pages: 3,
-    items: [
-      { name: createdRecipes[2].name },
-      { name: createdRecipes[3].name },
-    ],
-  });
-  expect(secondSearchData.items).toHaveLength(2);
-
-  checkPaginationLinks(secondSearchData, baseURL, 3, 1);
-
-  for (const result of secondSearchData.items) {
-    returnedRecipes.push([result.name, result.id, result.slug]);
-  }
-
-  // Verify the final page contains the last match and has no next page.
-  const thirdSearchResponse = await mealieApi.getRecipes(thirdSearch);
-  expect(thirdSearchResponse.status).toBe(200);
-  expect(thirdSearchResponse.headers['content-type']).toContain('application/json');
-  const thirdSearchData = recipePaginationResponseSchema.parse(thirdSearchResponse.body);
-  expect(thirdSearchData).toMatchObject({
-    page: 3,
-    per_page: 2,
-    total: 5,
-    total_pages: 3,
-    items: [
-      { name: createdRecipes[4].name },
-    ],
-  });
-  expect(thirdSearchData.items).toHaveLength(1);
-
-  checkPaginationLinks(thirdSearchData, baseURL, null, 2);
-
-  for (const result of thirdSearchData.items) {
-    returnedRecipes.push([result.name, result.id, result.slug]);
+    for (const result of searchData.items) {
+      returnedRecipes.push([result.name, result.id, result.slug]);
+    }
   }
 
   // Compare all pages against the created matches, excluding the control, and

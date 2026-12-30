@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '../../src/fixtures/auth.fixture';
 import { foodResponseSchema } from '../../src/api/schemas/foods';
-import { recipeResponseSchema, unitResponseSchema } from '../../src/api/schemas/recipes';
+import { unitResponseSchema } from '../../src/api/schemas/recipes';
 import { shoppingListResponseSchema } from '../../src/api/schemas/shopping-lists';
 import { shoppingListTotalCases } from '../../src/test-data/mealie/shopping-list-total-cases';
+import { createInitialRecipe } from '../../src/test-support/recipe-helpers';
 
 // Each case checks the shopping total for one food across two recipe sections.
 // The fixture tracks each case's resources for cleanup, including after an assertion failure.
@@ -34,14 +35,6 @@ test.describe('Shopping list recipe ingredient totals', () => {
       const pint = unitResponseSchema.parse(pintResponse.body);
       expect(pint).toMatchObject({ standardQuantity: 2, standardUnit: 'cup' });
 
-      const createResponse = await mealieApi.createRecipe({ name: `Shopping recipe ${uniqueName}` });
-      expect(createResponse.status).toBe(201);
-      expect(typeof createResponse.body).toBe('string');
-      if (typeof createResponse.body !== 'string') {
-        throw new Error('Recipe creation did not return a slug.');
-      }
-
-      const recipeId = mealieApi.getCreatedRecipeId(createResponse.body);
       const units = { cup, pint };
       expect(shoppingCase.ingredients).toHaveLength(2);
       const sectionNames = ['Main', 'Sauce'];
@@ -50,16 +43,11 @@ test.describe('Shopping list recipe ingredient totals', () => {
         { quantity: ingredient.quantity, unit: units[ingredient.unit], food },
       ]);
 
-      const patchResponse = await mealieApi.patchRecipe(recipeId, { recipeIngredient: recipeIngredients });
-      expect(patchResponse.status).toBe(200);
-      expect(patchResponse.headers['content-type']).toContain('application/json');
-      expect(recipeResponseSchema.parse(patchResponse.body).id).toBe(recipeId);
-
-      const recipeResponse = await mealieApi.getRecipe(recipeId);
-      expect(recipeResponse.status).toBe(200);
-      expect(recipeResponse.headers['content-type']).toContain('application/json');
-      const recipe = recipeResponseSchema.parse(recipeResponse.body);
-      expect(recipe.id).toBe(recipeId);
+      const { recipeId, initialRecipe: recipe } = await createInitialRecipe(
+        `TC_shopping_list_totals_${uniqueName}`,
+        mealieApi,
+        { recipeIngredient: recipeIngredients },
+      );
 
       // Confirm the saved sections, ingredient order, food, quantities, and units before adding them.
       expect(recipe.recipeIngredient).toHaveLength(4);
@@ -105,7 +93,13 @@ test.describe('Shopping list recipe ingredient totals', () => {
       expect([cup.id, pint.id]).toContain(item.unitId);
 
       // Compare in cups regardless of which of the two units the shopping list returns.
-      const quantityInCups = item.quantity * (item.unitId === cup.id ? 1 : 2);
+      const cupConversions = new Map([
+        [cup.id, cup.standardQuantity ?? 1],
+        [pint.id, pint.standardQuantity ?? 1],
+      ]);
+      const quantityPerReturnedUnit = item.unitId === null ? null : cupConversions.get(item.unitId);
+      expect(quantityPerReturnedUnit).not.toBeNull();
+      const quantityInCups = item.quantity * (quantityPerReturnedUnit ?? 1);
       test.fail(shoppingCase.expectedFailure, 'Known mixed-unit shopping total defect in Mealie v3.33.0');
       expect(quantityInCups).toBe(shoppingCase.expectedCups);
     });
